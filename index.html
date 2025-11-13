@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ミャクミャク年表 2019-2025（ソース付き）</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #E60012 0%, #0068B7 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            padding: 30px;
+            background: #f8f9fa;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            min-width: 150px;
+        }
+        
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #E60012, #0068B7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+            font-size: 0.9em;
+        }
+        
+        .controls {
+            padding: 20px 40px;
+            background: white;
+            border-bottom: 2px solid #eee;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .view-toggle {
+            display: flex;
+            gap: 5px;
+            margin-right: auto;
+        }
+        
+        .view-btn {
+            padding: 10px 20px;
+            border: 2px solid #E60012;
+            background: white;
+            color: #E60012;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .view-btn.active {
+            background: #E60012;
+            color: white;
+        }
+        
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+        
+        .filter-btn.active {
+            background: #0068B7;
+            color: white;
+            border-color: #0068B7;
+        }
+        
+        .filter-btn:hover {
+            border-color: #0068B7;
+        }
+        
+        .count {
+            background: #f0f0f0;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.85em;
+            margin-left: 5px;
+            color: #666;
+        }
+        
+        .filter-btn.active .count {
+            background: rgba(255,255,255,0.3);
+            color: white;
+        }
+        
+        .timeline {
+            padding: 40px;
+        }
+        
+        .timeline-item {
+            display: flex;
+            margin-bottom: 30px;
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
+        }
+        
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+        
+        .timeline-date {
+            min-width: 150px;
+            padding-right: 20px;
+            font-weight: bold;
+            color: #E60012;
+            font-size: 0.95em;
+        }
+        
+        .timeline-content {
+            flex: 1;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #0068B7;
+            position: relative;
+        }
+        
+        .timeline-content::before {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 25px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #0068B7;
+            border: 3px solid white;
+        }
+        
+        .category-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .category-ロゴ選考 { background: #FFE5E5; color: #E60012; }
+        .category-ロゴ発表 { background: #FFD0D0; color: #C00010; }
+        .category-キャラクター選考 { background: #E5F3FF; color: #0068B7; }
+        .category-キャラクター発表 { background: #E5FFE5; color: #00A040; }
+        .category-命名 { background: #FFF3E5; color: #FF8C00; }
+        .category-トレンド\/炎上 { background: #FFE5F5; color: #D41A7F; }
+        .category-トレンド { background: #FFE5F5; color: #D41A7F; }
+        .category-運営対応 { background: #F0E5FF; color: #7B47D4; }
+        .category-グッズ { background: #FFFFE5; color: #B8860B; }
+        .category-交通 { background: #E5FFFF; color: #008B8B; }
+        .category-イベント { background: #FFE5E5; color: #DC143C; }
+        .category-メディア { background: #FFE5D9; color: #FF6347; }
+        .category-コラボ { background: #E8E5FF; color: #6B46C1; }
+        .category-施設 { background: #D9F5E5; color: #2D8659; }
+        .category-社会貢献 { background: #FFF5E5; color: #C07021; }
+        .category-人気 { background: #FFD9E5; color: #C93366; }
+        .category-万博開幕 { background: #FFE0E0; color: #B22222; }
+        .category-万博閉幕 { background: #E0E0FF; color: #4169E1; }
+        .category-万博ロス { background: #FFE5FF; color: #9932CC; }
+        .category-記念物 { background: #E5FFE5; color: #228B22; }
+        .category-流行語 { background: #FFFFE0; color: #DAA520; }
+        .category-現在 { background: #E0F0FF; color: #1E90FF; }
+        
+        .region-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 0.8em;
+            background: #e0e0e0;
+            color: #555;
+            margin-left: 5px;
+        }
+        
+        .content-text {
+            font-size: 1.05em;
+            line-height: 1.6;
+            margin: 10px 0;
+            color: #333;
+        }
+        
+        .strategy {
+            color: #666;
+            font-size: 0.9em;
+            font-style: italic;
+            margin-top: 8px;
+            padding-left: 15px;
+            border-left: 3px solid #ddd;
+        }
+        
+        .note {
+            color: #888;
+            font-size: 0.85em;
+            margin-top: 8px;
+        }
+        
+        .source-link {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 6px 12px;
+            background: #0068B7;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 0.85em;
+            transition: all 0.3s;
+        }
+        
+        .source-link:hover {
+            background: #004D8C;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .source-link::before {
+            content: "🔗 ";
+        }
+        
+        .simple-view {
+            display: none;
+        }
+        
+        .simple-view.active {
+            display: block;
+        }
+        
+        .simple-item {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            gap: 15px;
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
+        }
+        
+        .simple-date {
+            min-width: 120px;
+            color: #E60012;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        
+        .simple-content {
+            flex: 1;
+            color: #333;
+        }
+        
+        .simple-source {
+            margin-top: 5px;
+        }
+        
+        .simple-source a {
+            color: #0068B7;
+            font-size: 0.85em;
+            text-decoration: none;
+        }
+        
+        .simple-source a:hover {
+            text-decoration: underline;
+        }
+        
+        footer {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            h1 { font-size: 1.8em; }
+            .timeline-item { flex-direction: column; }
+            .timeline-date { margin-bottom: 10px; }
+            .controls { padding: 15px; }
+            .stats { padding: 20px 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎌 ミャクミャク年表 2019-2025</h1>
+            <p class="subtitle">関西・大阪万博 ロゴ＆キャラクター活動の軌跡（ソース付き）</p>
+        </header>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number">52</div>
+                <div class="stat-label">主要マイルストーン</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">6年</div>
+                <div class="stat-label">活動期間</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">2901万人</div>
+                <div class="stat-label">万博来場者数</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="view-toggle">
+                <button class="view-btn active" id="detailViewBtn">詳細ビュー</button>
+                <button class="view-btn" id="simpleViewBtn">簡易ビュー</button>
+            </div>
+            <button class="filter-btn active" data-filter="all">すべて<span class="count">52</span></button>
+            <button class="filter-btn" data-filter="ロゴ">ロゴ<span class="count">0</span></button>
+            <button class="filter-btn" data-filter="キャラクター">キャラクター<span class="count">0</span></button>
+            <button class="filter-btn" data-filter="グッズ">グッズ<span class="count">0</span></button>
+            <button class="filter-btn" data-filter="コラボ">コラボ<span class="count">0</span></button>
+            <button class="filter-btn" data-filter="イベント">イベント<span class="count">0</span></button>
+            <button class="filter-btn" data-filter="メディア">メディア<span class="count">0</span></button>
+            <button class="filter-btn" data-filter="トレンド">トレンド<span class="count">0</span></button>
+            <button class="filter-btn" data-filter="交通">交通<span class="count">0</span></button>
+        </div>
+        
+        <div id="timeline" class="timeline"></div>
+        <div id="simpleView" class="simple-view"></div>
+        
+        <footer>
+            <p>© 2025 大阪・関西万博 ミャクミャク年表</p>
+            <p style="margin-top: 10px; font-size: 0.9em;">データ収集期間: 2019年10月31日 〜 2025年11月12日</p>
+            <p style="margin-top: 5px; font-size: 0.85em;">各項目に情報源リンクを掲載しています</p>
+        </footer>
+    </div>
+    
+    <script>
+        const timelineData = [{"日付": "2019年10月31日", "カテゴリ": "ロゴ選考", "地域": "全国", "内容": "ロゴマーク公募開始（応募期間：2019年10月31日〜2020年1月31日）", "運営の意図・戦略": "市民参加型のプロセスで機運醸成を図る", "備考": "応募総数5894作品", "情報源URL": "https://www.expo2025.or.jp/news/news-20191031-02/"}, {"日付": "2020年8月25日", "カテゴリ": "ロゴ発表", "地域": "全国", "内容": "公式ロゴマーク決定・発表（島根県在住グラフィックデザイナー シマダタモツ氏作品）", "運営の意図・戦略": "視覚的アイデンティティの確立", "備考": "「赤い細胞」と「青い清流」がモチーフ", "情報源URL": "https://www.watch.impress.co.jp/docs/news/1272795.html"}, {"日付": "2020年8月25日", "カテゴリ": "トレンド/炎上", "地域": "全国", "内容": "ロゴ発表後「いのちの輝きくん」「コロシテくん」と呼ばれSNSで話題に", "運営の意図・戦略": "意図せぬ炎上も話題性を生む", "備考": "異形デザインが賛否両論を呼ぶ", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2021年11月1日", "カテゴリ": "キャラクター選考", "地域": "全国", "内容": "公式キャラクターデザイン公募開始（応募期間：2021年11月1日〜12月1日）", "運営の意図・戦略": "ロゴをキャラクター化する独創的アプローチ", "備考": "応募総数1898作品", "情報源URL": "https://www.expo2025.or.jp/overview/character/"}, {"日付": "2022年3月2日", "カテゴリ": "キャラクター選考", "地域": "全国", "内容": "最終候補3作品（A・B・C）発表", "運営の意図・戦略": "一般投票による決定で参加型演出を継続", "備考": "3月2日〜3月22日に一般投票実施", "情報源URL": "https://www.expo2025.or.jp/overview/character/"}, {"日付": "2022年3月22日", "カテゴリ": "キャラクター発表", "地域": "全国", "内容": "公式キャラクターデザイン最優秀作品決定（mountain mountain・山下浩平氏代表）", "運営の意図・戦略": "ロゴをキャラクター化する独創的アプローチ", "備考": "「水の都」大阪と「細胞」をコンセプトに", "情報源URL": "https://www.watch.impress.co.jp/docs/news/1396925.html"}, {"日付": "2022年4月26日-5月16日", "カテゴリ": "キャラクター選考", "地域": "全国", "内容": "キャラクター愛称公募（33197作品応募）", "運営の意図・戦略": "キャラクターへの親近感醸成", "備考": "過去最多の応募数", "情報源URL": "https://www.expo2025.or.jp/overview/character/"}, {"日付": "2022年7月18日", "カテゴリ": "命名", "地域": "全国", "内容": "公式キャラクター愛称「ミャクミャク」決定・発表", "運営の意図・戦略": "正式名称確立でプロモーション本格化", "備考": "「脈々」と受け継ぐ命のつながりをコンセプトに", "情報源URL": "https://www.expo2025.or.jp/news/news-20220718-02/"}, {"日付": "2022年7月18日", "カテゴリ": "トレンド/炎上", "地域": "全国", "内容": "「ミャクミャク」命名発表で「ミャクミャク様」がTwitterトレンド1位に", "運営の意図・戦略": "ネーミングの秀逸さと異形感で話題爆発", "備考": "土着信仰の神のような扱いでミーム化", "情報源URL": "https://www.lmaga.jp/news/2022/07/485353/"}, {"日付": "2022年7月18日", "カテゴリ": "イベント", "地域": "全国", "内容": "開幕1000日前記念イベント「1000 Days to Go!」でミャクミャク初お披露目", "運営の意図・戦略": "キャラクターの本格デビュー", "備考": "東京スカイツリーと大阪で同時開催", "情報源URL": "https://characters.tokyo/?p=4841"}, {"日付": "2022年8月30日", "カテゴリ": "運営対応", "地域": "全国", "内容": "二次創作ガイドライン公開", "運営の意図・戦略": "ファンの創造性を活用・炎上をプラスに転換", "備考": "非営利であれば二次創作を公認", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2022年9月", "カテゴリ": "グッズ", "地域": "関西", "内容": "初期グッズ展開開始（近鉄百貨店あべのハルカス本店など）", "運営の意図・戦略": "関西ローカルからスタート", "備考": "限定グッズで話題性を喚起", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2023年1月", "カテゴリ": "グッズ", "地域": "関西", "内容": "ミャクミャクグッズ転売問題が発生", "運営の意図・戦略": "需要の高さを証明・供給拡大への伏線", "備考": "「ミャクミャク様の裁きが下る」とファンが自浄作用", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2023年4月7日", "カテゴリ": "メディア", "地域": "全国", "内容": "ミャクミャクプロモーションビデオ公開", "運営の意図・戦略": "動画コンテンツで魅力を発信", "備考": "デザイナー山下浩平氏監修", "情報源URL": "https://www.expo2025.or.jp/news/news-20230407-03/"}, {"日付": "2023年4月13日", "カテゴリ": "イベント", "地域": "全国", "内容": "開幕2年前ポップアップショップ開催（大丸東京店）", "運営の意図・戦略": "関西以外への本格展開開始", "備考": "初日40人の行列・ぬいぐるみ45分で完売", "情報源URL": "https://business.nikkei.com/atcl/seminar/19/00030/041400469/"}, {"日付": "2023年7月13日-16日", "カテゴリ": "イベント", "地域": "海外", "内容": "ジャパンエキスポ2023（パリ）に初出展・ミャクミャク初の海外渡航", "運営の意図・戦略": "グローバル展開の開始", "備考": "大阪・関西万博ブース出展", "情報源URL": "https://prtimes.jp/main/html/rd/p/000000001.000122883.html"}, {"日付": "2023年9月27日", "カテゴリ": "コラボ", "地域": "全国", "内容": "宝塚歌劇団×ミャクミャク コラボグッズ発売", "運営の意図・戦略": "初の公式ライセンス商品コラボ", "備考": "男役・娘役になりきったミャクミャク", "情報源URL": "https://www.lmaga.jp/news/2023/09/728034/"}, {"日付": "2023年11月", "カテゴリ": "交通", "地域": "関西", "内容": "開幕500日前から本格的なプロモーション開始", "運営の意図・戦略": "いよいよ本格始動の合図", "備考": "各種施策が一斉にスタート", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2023年11月", "カテゴリ": "交通", "地域": "関西", "内容": "関西鉄道各社がラッピング列車一斉運行開始", "運営の意図・戦略": "日常的な露出機会の創出", "備考": "JR西日本・南海・阪急・近鉄など", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2024年2月22日", "カテゴリ": "コラボ", "地域": "関西", "内容": "セレッソ大阪×ミャクミャク コラボグッズ発売", "運営の意図・戦略": "地元サッカーチームとの連携", "備考": "Tシャツ・タオル・アクリルグッズなど", "情報源URL": "https://www.cerezo.jp/news/2024-0215-1400/"}, {"日付": "2024年4月", "カテゴリ": "グッズ", "地域": "全国", "内容": "ミズノ×ミャクミャク スニーカー予約販売開始", "運営の意図・戦略": "スポーツブランドとのコラボで日常使い促進", "備考": "ミャクミャクモチーフのスニーカー", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2024年4月13日", "カテゴリ": "イベント", "地域": "全国", "内容": "開幕1年前イベント（東京都港区）でミャクミャクの声が初披露", "運営の意図・戦略": "キャラクターに生命を吹き込む", "備考": "アニメーション動画で声が初登場", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2024年4月", "カテゴリ": "交通", "地域": "全国", "内容": "東海道・山陽新幹線ラッピング列車運行開始", "運営の意図・戦略": "全国規模への展開拡大", "備考": "新幹線で全国カバー", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2024年7月11日-14日", "カテゴリ": "イベント", "地域": "海外", "内容": "ジャパンエキスポ2024（パリ）に出展・ミャクミャク3回目の渡航", "運営の意図・戦略": "継続的な海外プロモーション", "備考": "下川眞樹太駐仏大使と共演", "情報源URL": "https://www.jetro.go.jp/biznews/2024/07/115f95f990b46609.html"}, {"日付": "2024年7月12日-15日", "カテゴリ": "イベント", "地域": "海外", "内容": "タッチ・ザ・ジャパン10周年記念（台湾）に出展", "運営の意図・戦略": "ミャクミャク初の台湾渡航", "備考": "アジア市場への展開", "情報源URL": "https://www.expo2025.or.jp/news/news-20240702-04/"}, {"日付": "2024年7月17日-23日", "カテゴリ": "イベント", "地域": "海外", "内容": "第34回香港ブックフェアに出展", "運営の意図・戦略": "ミャクミャク初の香港渡航", "備考": "JNTOとのコラボレーションPR", "情報源URL": "https://www.expo2025.or.jp/news/news-20240702-04/"}, {"日付": "2024年11月", "カテゴリ": "メディア", "地域": "関西", "内容": "読売テレビの中継車4台にミャクミャクラッピング", "運営の意図・戦略": "メディアとの連携強化", "備考": "読売テレビキャラクター「シノビー」とコラボ", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2024年11月22日-24日", "カテゴリ": "コラボ", "地域": "関西", "内容": "カンテレ「ハチエモン」×ミャクミャク コラボ映像・グッズ展開", "運営の意図・戦略": "関西ローカル局との密接な連携", "備考": "プロモーション映像・AR対応グッズ", "情報源URL": "https://www.ktv.jp/info/ktvinfo/2024/20241116/"}, {"日付": "2024年11月23日", "カテゴリ": "イベント", "地域": "関西", "内容": "『カンテレ祭り！8ちゃめちゃ生テレビ』にミャクミャク出演", "運営の意図・戦略": "テレビ大型特番での全国露出", "備考": "ハチエモンとの対決企画", "情報源URL": "https://www.ktv.jp/info/ktvinfo/2024/20241116/"}, {"日付": "2025年1月24日", "カテゴリ": "コラボ", "地域": "関西", "内容": "変なホテルグループ6施設で「ミャクミャクコラボルーム」販売開始", "運営の意図・戦略": "宿泊産業との連携・万博来場者の受け皿", "備考": "ホテル業界初のミャクミャクルーム", "情報源URL": "https://www.his.co.jp/news/20283.html"}, {"日付": "2025年3月3日", "カテゴリ": "メディア", "地域": "全国", "内容": "NHK総合テレビでショートアニメ『はーい！ミャクミャクです』放送開始", "運営の意図・戦略": "メディアミックス展開でキャラクター浸透", "備考": "声優:水野なみ・宝亀克寿・戸谷菊之介", "情報源URL": "https://www.animatetimes.com/tag/details.php?id=25535"}, {"日付": "2025年3月", "カテゴリ": "イベント", "地域": "全国", "内容": "TGC（東京ガールズコレクション）にミャクミャク出演開始", "運営の意図・戦略": "若年女性層へのアプローチ", "備考": "2023年3月から全TGCで「EXPO 2025 SPECIAL STAGE」展開", "情報源URL": "https://mdpr.jp/news/4639695"}, {"日付": "2025年4月13日", "カテゴリ": "万博開幕", "地域": "関西", "内容": "2025年大阪・関西万博開幕（会期：2025年4月13日〜10月13日）", "運営の意図・戦略": "184日間の本番スタート", "備考": "テーマ「いのち輝く未来社会のデザイン」", "情報源URL": "https://www.expo2025.or.jp/"}, {"日付": "2025年4月13日", "カテゴリ": "施設", "地域": "関西", "内容": "「ミャクミャク ハウス」会場内にオープン", "運営の意図・戦略": "ミャクミャクの聖地を創出", "備考": "プロフィール・グッズ展示・撮影スポット", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2025年4月", "カテゴリ": "コラボ", "地域": "全国", "内容": "万博会場内でたまごっち・ジェラピケ・リラックマ・ドラゴンボール・ファミリアとのコラボグッズ販売", "運営の意図・戦略": "多様なブランドとの大規模コラボ展開", "備考": "会場限定グッズで来場意欲喚起", "情報源URL": "https://www.wwdjapan.com/articles/2091828"}, {"日付": "2025年5月", "カテゴリ": "コラボ", "地域": "全国", "内容": "JRグループ7社キャラクター×ミャクミャク 夢のコラボ商品登場", "運営の意図・戦略": "交通事業者との大規模連携", "備考": "ピンバッジ・クリアファイル・キーホルダーなど", "情報源URL": "https://prtimes.jp/main/html/rd/p/000001586.000095753.html"}, {"日付": "2025年5月13日", "カテゴリ": "トレンド", "地域": "関西", "内容": "バルト館でミャクミャクぬいぐるみ盗難事件", "運営の意図・戦略": "意外な形での話題化", "備考": "その後200体以上のミャクミャクが寄贈される美談に", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2025年7月23日", "カテゴリ": "社会貢献", "地域": "関西", "内容": "バルト館に寄贈された200体のミャクミャクを大阪母子医療センターに寄贈", "運営の意図・戦略": "万博の善意の循環", "備考": "病気の子どもたちへの贈り物", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2025年8月", "カテゴリ": "グッズ", "地域": "関西", "内容": "ミャクミャク×阪神タイガース 基本コラボグッズ発売開始", "運営の意図・戦略": "地元球団との連携強化", "備考": "アクリルグッズ・マドラー・タオルなど", "情報源URL": "https://www.heso-pro.com/expo2025_tigers_myaku/"}, {"日付": "2025年8月", "カテゴリ": "人気", "地域": "全国", "内容": "万博開幕後にミャクミャクへのポジティブな声が増加", "運営の意図・戦略": "実際に触れることで印象が好転", "備考": "読売新聞分析：ネガティブ投稿が半減", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2025年9月6日", "カテゴリ": "イベント", "地域": "全国", "内容": "TGC 2025 A/W（最後のTGC出演）でしなことコラボパフォーマンス", "運営の意図・戦略": "若年層への最後の大規模アピール", "備考": "「TGC」最多出演キャラクターとして登場", "情報源URL": "https://mdpr.jp/news/4639695"}, {"日付": "2025年9月下旬", "カテゴリ": "コラボ", "地域": "関西", "内容": "ミャクミャク×阪神タイガース リーグ優勝記念グッズ発売", "運営の意図・戦略": "タイムリーな話題への即応", "備考": "優勝Tシャツ・トートバッグ・マグカップなど", "情報源URL": "https://charalab.com/126859/"}, {"日付": "2025年10月1日", "カテゴリ": "コラボ", "地域": "全国", "内容": "ラブブ×ミャクミャク コラボフィギュア発売", "運営の意図・戦略": "世界的人気キャラクターとのコラボ", "備考": "会場内オフィシャルストア限定", "情報源URL": "https://www.daimaru-matsuzakaya.com/assets/news/news_65.pdf"}, {"日付": "2025年10月8日", "カテゴリ": "メディア", "地域": "全国", "内容": "『めざましテレビ』放送8000回記念日にミャクミャク生出演", "運営の意図・戦略": "全国朝の情報番組で最大露出", "備考": "めざましじゃんけん・お天気コーナー参加", "情報源URL": "https://mezamashi.media/articles/-/207592"}, {"日付": "2025年10月11日-18日", "カテゴリ": "コラボ", "地域": "全国", "内容": "ミャクミャク×阪神タイガース コラボグッズ受注販売", "運営の意図・戦略": "万博閉幕直前の大型施策", "備考": "全27種・販売数量上限なし", "情報源URL": "https://prtimes.jp/main/html/rd/p/000000625.000026530.html"}, {"日付": "2025年10月13日", "カテゴリ": "万博閉幕", "地域": "関西", "内容": "2025年大阪・関西万博閉幕", "運営の意図・戦略": "184日間の会期終了", "備考": "累計来場者数2901万7924人", "情報源URL": "https://www.expo2025.or.jp/"}, {"日付": "2025年10月14日-", "カテゴリ": "万博ロス", "地域": "全国", "内容": "閉幕後「万博ロス」とともにミャクミャク人気が加速", "運営の意図・戦略": "万博終了後も継続する人気", "備考": "グッズ販売継続・完売続出", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2025年10月末", "カテゴリ": "交通", "地域": "関西", "内容": "JR西日本・南海電鉄・阪急電鉄のラッピング列車運行終了", "運営の意図・戦略": "万博終了に伴う施策終了", "備考": "一部は11月以降も継続", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2025年11月4日", "カテゴリ": "メディア", "地域": "全国", "内容": "NHK『第25回 わが心の大阪メロディー』にミャクミャク生出演", "運営の意図・戦略": "大阪メロディー史上初のキャラクター出演", "備考": "NMB48・こっちのけんととコラボパフォーマンス", "情報源URL": "https://www.sanin-chuo.co.jp/articles/-/886706"}, {"日付": "2025年11月5日", "カテゴリ": "流行語", "地域": "全国", "内容": "「ミャクミャク」が「T&D保険グループ新語・流行語大賞」にノミネート", "運営の意図・戦略": "社会現象としての認知", "備考": "2025年ヒット商品1位にも選出", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2025年11月6日", "カテゴリ": "記念物", "地域": "関西", "内容": "Osaka Metro夢洲駅のミャクミャク階段ラッピング撤去", "運営の意図・戦略": "万博の痕跡が徐々に消える", "備考": "ファンから惜しむ声", "情報源URL": "https://ja.wikipedia.org/wiki/ミャクミャク"}, {"日付": "2025年11月12日", "カテゴリ": "現在", "地域": "全国", "内容": "ミャクミャクグッズ販売継続中・オフィシャルストアも営業継続", "運営の意図・戦略": "万博後も続く人気", "備考": "閉幕後も需要継続", "情報源URL": "https://expo2025shop.jp/"}];
+        
+        function updateFilterCounts() {
+            const counts = {};
+            timelineData.forEach(item => {
+                const category = item['カテゴリ'];
+                counts[category] = (counts[category] || 0) + 1;
+            });
+            
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const filter = btn.dataset.filter;
+                const countSpan = btn.querySelector('.count');
+                if (filter === 'all') {
+                    countSpan.textContent = timelineData.length;
+                } else {
+                    let count = 0;
+                    Object.keys(counts).forEach(cat => {
+                        if (cat.includes(filter) || filter.includes(cat)) {
+                            count += counts[cat];
+                        }
+                    });
+                    countSpan.textContent = count;
+                }
+            });
+        }
+        
+        function getSourceDomain(url) {
+            try {
+                const domain = new URL(url).hostname;
+                return domain.replace('www.', '');
+            } catch {
+                return 'ソース';
+            }
+        }
+        
+        function renderTimeline(data) {
+            const timeline = document.getElementById('timeline');
+            timeline.innerHTML = '';
+            
+            data.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'timeline-item';
+                div.style.animationDelay = `${index * 0.05}s`;
+                
+                const categoryClass = `category-${item['カテゴリ'].replace(/\//g, '\\/')}`;
+                const sourceDomain = getSourceDomain(item['情報源URL']);
+                
+                div.innerHTML = `
+                    <div class="timeline-date">${item['日付']}</div>
+                    <div class="timeline-content">
+                        <span class="${categoryClass} category-badge">${item['カテゴリ']}</span>
+                        <span class="region-badge">${item['地域']}</span>
+                        <div class="content-text">${item['内容']}</div>
+                        <div class="strategy">💡 ${item['運営の意図・戦略']}</div>
+                        ${item['備考'] ? `<div class="note">📝 ${item['備考']}</div>` : ''}
+                        <a href="${item['情報源URL']}" target="_blank" class="source-link" rel="noopener noreferrer">${sourceDomain}</a>
+                    </div>
+                `;
+                
+                timeline.appendChild(div);
+            });
+        }
+        
+        function renderSimpleView(data) {
+            const simpleView = document.getElementById('simpleView');
+            simpleView.innerHTML = '';
+            
+            data.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'simple-item';
+                div.style.animationDelay = `${index * 0.03}s`;
+                
+                const sourceDomain = getSourceDomain(item['情報源URL']);
+                
+                div.innerHTML = `
+                    <div class="simple-date">${item['日付']}</div>
+                    <div class="simple-content">
+                        ${item['内容']}
+                        <div class="simple-source">
+                            <a href="${item['情報源URL']}" target="_blank" rel="noopener noreferrer">🔗 ${sourceDomain}</a>
+                        </div>
+                    </div>
+                `;
+                
+                simpleView.appendChild(div);
+            });
+        }
+        
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                const filter = this.dataset.filter;
+                let filteredData;
+                
+                if (filter === 'all') {
+                    filteredData = timelineData;
+                } else {
+                    filteredData = timelineData.filter(item => 
+                        item['カテゴリ'].includes(filter) || filter.includes(item['カテゴリ'])
+                    );
+                }
+                
+                renderTimeline(filteredData);
+                renderSimpleView(filteredData);
+            });
+        });
+        
+        const detailViewBtn = document.getElementById('detailViewBtn');
+        const simpleViewBtn = document.getElementById('simpleViewBtn');
+        const timeline = document.getElementById('timeline');
+        const simpleView = document.getElementById('simpleView');
+        
+        detailViewBtn.addEventListener('click', () => {
+            detailViewBtn.classList.add('active');
+            simpleViewBtn.classList.remove('active');
+            timeline.style.display = 'block';
+            simpleView.classList.remove('active');
+        });
+        
+        simpleViewBtn.addEventListener('click', () => {
+            simpleViewBtn.classList.add('active');
+            detailViewBtn.classList.remove('active');
+            timeline.style.display = 'none';
+            simpleView.classList.add('active');
+        });
+        
+        renderTimeline(timelineData);
+        renderSimpleView(timelineData);
+        updateFilterCounts();
+    </script>
+</body>
+</html>
