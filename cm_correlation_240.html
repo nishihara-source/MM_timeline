@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CMプランナー相関図 240名 — New広告Journal</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#080c18;color:#e2e8f0;font-family:"Noto Sans JP",sans-serif;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+header{padding:12px 24px;border-bottom:1px solid #1e293b;display:flex;align-items:center;justify-content:space-between;background:rgba(8,12,24,0.97);z-index:100;flex-shrink:0}
+h1{font-size:1.1rem;letter-spacing:.12em;color:#fff;font-weight:900}
+h1 span{color:#e63946}
+.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:.7rem}
+.leg{display:flex;align-items:center;gap:5px;cursor:pointer;padding:3px 9px;border-radius:20px;border:1px solid transparent;transition:all .2s;user-select:none}
+.leg:hover{border-color:rgba(255,255,255,.2)}
+.leg.on{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.06)}
+.leg.off{opacity:.35}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.wrap{display:flex;flex:1;overflow:hidden}
+#gc{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 40% 50%,#0d1626 0%,#080c18 70%)}
+canvas{width:100%;height:100%;cursor:grab;display:block}
+canvas:active{cursor:grabbing}
+.sidebar{width:300px;background:#0f1623;border-left:1px solid #1e293b;overflow-y:auto;padding:20px;flex-shrink:0;display:flex;flex-direction:column;gap:12px}
+.sb-title{font-size:.6rem;letter-spacing:.2em;color:#64748b;text-transform:uppercase;padding-bottom:8px;border-bottom:1px solid #1e293b}
+.filters{display:flex;gap:5px;flex-wrap:wrap}
+.fb{font-size:.62rem;padding:3px 8px;border-radius:12px;cursor:pointer;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);color:#64748b;transition:all .15s;white-space:nowrap}
+.fb:hover{border-color:rgba(255,255,255,.2);color:#fff}
+.fb.on{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.25);color:#fff}
+.hint{text-align:center;color:#334155;font-size:.78rem;line-height:2;padding:30px 0}
+.hint .big{font-size:2.5rem;display:block;margin-bottom:8px}
+.card{display:none}
+.card.vis{display:block}
+.cn{font-size:1.25rem;font-weight:900;line-height:1.2;margin-bottom:3px}
+.ck{font-size:.7rem;color:#64748b;margin-bottom:10px}
+.cc{display:inline-block;font-size:.65rem;padding:2px 9px;border-radius:20px;margin-bottom:8px;font-weight:700}
+.cr{font-size:.72rem;font-weight:700;color:#cbd5e1;margin-bottom:6px}
+.ca{font-size:.72rem;color:#64748b;line-height:1.6;padding:7px 10px;background:rgba(255,255,255,.02);border-radius:5px;border-left:2px solid #1e293b;margin-bottom:8px}
+.cnote{font-size:.75rem;line-height:1.8;color:#cbd5e1;margin-bottom:12px}
+.cw{font-size:.68rem;color:#64748b;line-height:1.7}
+.cw strong{display:block;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px;color:#475569}
+.cw li{list-style:none;padding:2px 0 2px 11px;position:relative}
+.cw li::before{content:"▸";position:absolute;left:0;opacity:.4}
+.crels{margin-top:12px;padding-top:12px;border-top:1px solid #1e293b}
+.crels h3{font-size:.6rem;color:#475569;letter-spacing:.15em;text-transform:uppercase;margin-bottom:8px}
+.rchip{display:inline-block;font-size:.65rem;padding:2px 7px;border-radius:4px;margin:2px;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);transition:all .15s}
+.rchip:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.25)}
+.ctrls{position:absolute;bottom:16px;left:16px;display:flex;gap:6px}
+.cb{width:32px;height:32px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:7px;color:#fff;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.cb:hover{background:rgba(255,255,255,.14)}
+.info{position:absolute;top:12px;left:12px;font-size:.65rem;color:#475569;background:rgba(8,12,24,.75);padding:3px 9px;border-radius:4px;pointer-events:none}
+.stats{position:absolute;bottom:16px;right:16px;font-size:.62rem;color:#334155;text-align:right;pointer-events:none;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <h1>CM<span>PLANNER</span> CORRELATION MAP — 240名</h1>
+  <div class="legend" id="legend">
+    <div class="leg on" data-cl="dentsu"><div class="dot" style="background:#e63946"></div>電通系</div>
+    <div class="leg on" data-cl="hakuhodo"><div class="dot" style="background:#2196f3"></div>博報堂系</div>
+    <div class="leg on" data-cl="adk"><div class="dot" style="background:#4caf50"></div>ADK系</div>
+    <div class="leg on" data-cl="foreign"><div class="dot" style="background:#ff9800"></div>外資系</div>
+    <div class="leg on" data-cl="indie"><div class="dot" style="background:#9c27b0"></div>独立系</div>
+    <div class="leg on" data-cl="digital"><div class="dot" style="background:#00bcd4"></div>デジタル/テレシー</div>
+    <div class="leg on" data-cl="cyber"><div class="dot" style="background:#8bc34a"></div>CyberAgent</div>
+  </div>
+</header>
+<div class="wrap">
+  <div id="gc">
+    <canvas id="cv"></canvas>
+    <div class="info" id="info">ノードをクリックして詳細を表示</div>
+    <div class="ctrls">
+      <button class="cb" id="zi">＋</button>
+      <button class="cb" id="zo">－</button>
+      <button class="cb" id="zr">⟳</button>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="sidebar">
+    <div class="sb-title">時代フィルター</div>
+    <div class="filters" id="eraf">
+      <button class="fb on" data-era="all">全時代</button>
+      <button class="fb" data-era="e_showa">①昭和</button>
+      <button class="fb" data-era="e1">②1990s</button>
+      <button class="fb" data-era="e2">③2000s</button>
+      <button class="fb" data-era="e3">④2010s</button>
+      <button class="fb" data-era="e4">⑤現役</button>
+    </div>
+    <div class="sb-title" style="margin-top:4px">関係線フィルター</div>
+    <div class="filters" id="relf">
+      <button class="fb on" data-rel="all">すべて</button>
+      <button class="fb" data-rel="mentor">師弟</button>
+      <button class="fb" data-rel="collab">協働</button>
+      <button class="fb" data-rel="lineage">系譜</button>
+      <button class="fb" data-rel="influence">影響</button>
+    </div>
+    <div class="sb-title" style="margin-top:4px">人物詳細</div>
+    <div class="hint" id="hint"><span class="big">◉</span>ノードをクリックすると<br>詳細が表示されます</div>
+    <div class="card" id="card"></div>
+  </div>
+</div>
+
+<script>
+const PEOPLE = [
+  {id:"odagiri",name:"小田桐 昭",kana:"おだぎり あきら",era:"e_showa",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"1956年入社",note:"電通でCMプランナー職の地位確立を試みた最初期の人物。「プランナーの父」",works:["電通CMプランナーの草分け", "TCC賞"],landmark:true,deceased:false},
+  {id:"miura",name:"三浦 武彦",kana:"みうら たけひこ",era:"e_showa",cluster:"dentsu",affiliation:"電通 クリエーティブ総務局",role:"CD",years:"1989年 COY受賞（第1回）",note:"クリエイター・オブ・ザ・イヤー記念すべき第1回受賞者。JR東海「エクスプレス」シリーズを手がけた。",works:["JR東海 クリスマスエクスプレス", "ライオン クリニカ"],landmark:true,deceased:false},
+  {id:"miyazaki_shin",name:"宮崎 晋",kana:"みやざき しん",era:"e_showa",cluster:"hakuhodo",affiliation:"博報堂 第三制作局",role:"CD / CMプランナー",years:"1980年代〜活躍",note:"「宮崎グループ」を率い、大貫卓也を輩出した伝説のCD。豊島園「史上最低の遊園地」も手がけた。",works:["豊島園 史上最低の遊園地", "日清カップヌードル「hungry?」企画チームのCD"],landmark:true,deceased:false},
+  {id:"sato_masahiko",name:"佐藤 雅彦",kana:"さとう まさひこ",era:"e1",cluster:"dentsu",affiliation:"電通 → 慶應義塾大学",role:"CMプランナー / コピーライター",years:"1981年入社 / 1990年COY受賞",note:"「CMプランナー時代の夜明け」を告げた革命的存在。独自メソッドで構造的CM企画を確立。",works:["湖池屋 ポリンキー", "湖池屋 ジャガッツ", "フジテレビ春CM", "NHK ピタゴラスイッチ"],landmark:true,deceased:false},
+  {id:"ishii_tatsuya",name:"石井 達矢",kana:"いしい たつや",era:"e1",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / コピーライター",years:"1991年 COY受賞（第3回）",note:"大阪府「迷惑駐車キャンペーン」などで関西を中心に活躍した第3回COY受賞者。",works:["大阪府 迷惑駐車キャンペーン", "大日本除虫菊 ゴン", "朝日新聞 企業シリーズ"],landmark:false,deceased:false},
+  {id:"oshima_yukio",name:"大島 征夫",kana:"おおしま ゆきお",era:"e1",cluster:"dentsu",affiliation:"電通 第4クリエーティブディレクション局 → dof",role:"CD",years:"1992年 COY受賞（第4回）",note:"JR東日本山形新幹線「その先の日本へ」などで受賞。のちにdof設立。",works:["JR東日本 山形新幹線 その先の日本へ", "トヨタ自動車 ニューマークII"],landmark:false,deceased:false},
+  {id:"sasaki_hiroshi",name:"佐々木 宏",kana:"ささき ひろし",era:"e1",cluster:"dentsu",affiliation:"電通 → シンガタ",role:"CMプランナー / CD",years:"1981年入社 / 1993・1998年COY受賞 / 2003年独立",note:"佐藤雅彦と同期。「そうだ京都、行こう」「BOSS会議室」の立役者。黒須美彦とシンガタを設立。",works:["JR東海 そうだ京都、行こう", "サントリーBOSS 会議室", "SoftBank 白戸家（後輩が継承）"],landmark:true,deceased:false},
+  {id:"tajinaka_kunihiko",name:"田井中 邦彦",kana:"たじなか くにひこ",era:"e1",cluster:"dentsu",affiliation:"電通 関西支社",role:"CD",years:"1994年 COY受賞（第6回）",note:"大日本除虫菊「いとしこいし」「ゴン」などユニークな関西CM群で受賞。",works:["大日本除虫菊 いとしこいし", "ニッセンカタログ 見てるだけ"],landmark:false,deceased:false},
+  {id:"ando_teruhiko",name:"安藤 輝彦",kana:"あんどう てるひこ",era:"e1",cluster:"hakuhodo",affiliation:"博報堂",role:"CD / クリエイティブスーパーバイザー",years:"1995年 COY受賞（第7回）",note:"日産自動車「変わらなきゃ」キャンペーン（イチロー起用）など日産担当の大型仕事で受賞。",works:["日産自動車 変わらなきゃキャンペーン（イチロー）", "資生堂 スーパーマイルド"],landmark:false,deceased:false},
+  {id:"oka",name:"岡 康道",kana:"おか やすみち",era:"e1",cluster:"dentsu",affiliation:"電通 → タグボート",role:"CMプランナー / CD",years:"1983年入社 / 1996年COY受賞 / 1999年独立 / 2014年逝去",note:"タグボート創設者。「10年の修行が必要」という言葉でCMプランナーの職人性を体現した伝説的存在。",works:["サントリー BOSS 南アルプス天然水", "JR東日本 東北・びゅうプラザ", "フジテレビ 父と娘"],landmark:true,deceased:true},
+  {id:"tada",name:"多田 琢",kana:"ただ たく",era:"e1",cluster:"dentsu",affiliation:"電通 第4CDD → 黒鉛鉛筆",role:"CMプランナー / CD",years:"1990年入社 / 1997・2000・2006・2008年COY受賞（通算4度）",note:"クリエイター・オブ・ザ・イヤーを歴代最多受賞。「むじんくん」「写ルンです」「モルツ」など。",works:["アコム むじんくん", "富士フイルム 写ルンですスーパースリム", "サントリーモルツ"],landmark:true,deceased:false},
+  {id:"kurosu",name:"黒須 美彦",kana:"くろす よしひこ",era:"e1",cluster:"hakuhodo",affiliation:"博報堂 → シンガタ",role:"CMプランナー / CD",years:"1993・1997年COY受賞 / 2003年シンガタ設立",note:"Sony「プレイステーション」「TBC」「NTTドコモポケベル」などキラーブランド担当。佐々木宏とシンガタ共同設立。",works:["ソニー PlayStation", "TBC ナオミ", "NTTドコモ ポケベル ゆるしてやっかぁ"],landmark:true,deceased:false},
+  {id:"nakaji_nobuhiro",name:"中治 信博",kana:"なかじ のぶひろ",era:"e1",cluster:"dentsu",affiliation:"電通 関西支社",role:"CD",years:"1999年 COY受賞（第11回）",note:"象印マホービン「圧力IH炊飯ジャー」、トヨタ「デュエット」など関西電通で活躍。",works:["象印マホービン 圧力IH炊飯ジャー", "トヨタ デュエット", "大日本除虫菊 ゴキブリキャッチャー"],landmark:false,deceased:false},
+  {id:"onuki",name:"大貫 卓也",kana:"おおぬき たくや",era:"e1",cluster:"hakuhodo",affiliation:"博報堂 宮崎グループ → 大貫デザイン",role:"AD / CD",years:"1958年生 / 1980年博報堂入社 / 1993年独立",note:"「カップヌードル原始人」「豊島園 プール冷えてます」でカンヌグランプリ。佐藤可士和ら多数の後継者に影響を与えた「広告界のレジェンド」。",works:["日清カップヌードル hungry? / 原始人シリーズ（カンヌグランプリ1993）", "豊島園 プール冷えてます", "ペプシコーラ ペプシマン", "資生堂 TSUBAKI", "ソフトバンク PANTONE"],landmark:true,deceased:false},
+  {id:"sugiyama",name:"杉山 恒太郎",kana:"すぎやま こうたろう",era:"e_showa",cluster:"dentsu",affiliation:"電通 → ライトパブリシティ",role:"CD",years:"1948年生 / 1971年電通入社",note:"世界的広告クリエイター。カンヌ審査委員も務めた。「WATER MAN」など国際広告賞受賞多数。",works:["国際広告賞多数受賞", "カンヌ国際広告祭審査委員"],landmark:true,deceased:false},
+  {id:"sawamoto",name:"澤本 嘉光",kana:"さわもと よしみつ",era:"e2",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD / 脚本家",years:"1990年入社 / 2000・2005・2006・2008年COY受賞（4度）",note:"COY4度受賞の電通最強クリエイター。SoftBank「白戸家」「予想外シリーズ」、東京ガス「ガス・パッ・チョ！」。映画脚本も手がける。",works:["SoftBank 予想外シリーズ", "SoftBank ホワイト家族", "東京ガス ガスパッチョ！", "中央酪農会議 牛乳に相談だ"],landmark:true,deceased:false},
+  {id:"fukusato",name:"福里 真一",kana:"ふくさと しんいち",era:"e1",cluster:"dentsu",affiliation:"電通 → ワンスカイ",role:"CMプランナー / コピーライター / CD",years:"1992年入社 / 2001年COY受賞 / 独立",note:"1500本超のTVCM企画。「哀しき→明るいCMプランナーの会」主宰。著書多数。",works:["Coca-Cola Georgia 明日があるさ", "サントリーBOSS 宇宙人ジョーンズ", "トヨタ こども店長・ReBORN・TOYOTOWN", "ゆうパック バカまじめ"],landmark:true,deceased:false},
+  {id:"yamazaki_takaaki",name:"山崎 隆明",kana:"やまざき たかあき",era:"e2",cluster:"dentsu",affiliation:"電通 関西支社",role:"CMプランナー / CD",years:"2002年 COY受賞（第14回）",note:"サントリーBOSS「工事現場」、リクルート「ホットペッパー」などで受賞。",works:["サントリーBOSS 工事現場", "リクルート ホットペッパー", "マンダム GATSBY"],landmark:false,deceased:false},
+  {id:"saito_kazunori",name:"斎藤 和典",kana:"さいとう かずのり",era:"e2",cluster:"dentsu",affiliation:"電通",role:"CD",years:"2003年 COY受賞（第15回）",note:"日清カップヌードル、サントリー「楽膳」「燃焼系アミノ式」などで受賞。",works:["日清カップヌードル", "サントリー アミノ式", "ミツカン 金のごまだれ"],landmark:false,deceased:false},
+  {id:"nagai",name:"永井 一史",kana:"ながい かずふみ",era:"e2",cluster:"hakuhodo",affiliation:"博報堂 / DESIGN HAKUHODO",role:"CD / アートディレクター",years:"2004年 COY受賞（第16回）",note:"サントリー「伊右衛門」、Apple「iPod mini」などでグラフィックとCMを横断する仕事。DESIGN HAKUHODO代表。",works:["サントリー 伊右衛門", "Apple iPod mini", "NISSAN_SHIFT"],landmark:false,deceased:false},
+  {id:"furukawa",name:"古川 裕也",kana:"ふるかわ ゆうや",era:"e1",cluster:"dentsu",affiliation:"電通 → 古川裕也事務所",role:"CMプランナー / CD",years:"2005年 COY受賞（第17回）",note:"「牛乳に相談だ」クロスメディアキャンペーンなど。著書「すべての仕事はクリエイティブディレクションである」。",works:["中央酪農会議 牛乳に相談だ", "タワーレコード TVCM", "味の素 Do Cook"],landmark:false,deceased:false},
+  {id:"yanai",name:"箭内 道彦",kana:"やない みちひこ",era:"e2",cluster:"hakuhodo",affiliation:"博報堂 → 風とロック",role:"CMプランナー / CD",years:"1964年生 / 1990年博報堂入社 / 2003年独立",note:"タワーレコード「NO MUSIC, NO LIFE.」「ゼクシィ」「サントリーほろよい」。風とロック設立。東京藝術大学教授。COYノミネート多数。",works:["タワーレコード NO MUSIC, NO LIFE.", "リクルート ゼクシィ", "サントリー ほろよい", "東京メトロ TOKYO HEART"],landmark:true,deceased:false},
+  {id:"takasaki",name:"高崎 卓馬",kana:"たかさき たくま",era:"e3",cluster:"dentsu",affiliation:"電通 → WRITING & DESIGN",role:"CMプランナー / CD / 脚本家",years:"1993年入社 / 2010・2013・2023年COY受賞 / 2024年独立",note:"COY3度受賞。JR東日本「行くぜ、東北。」「au三太郎」を統括。映画「PERFECT DAYS」（カンヌ最優秀男優賞）に共同脚本・プロデュース。",works:["JR東日本 行くぜ、東北。", "KDDI/au 三太郎シリーズ", "映画 PERFECT DAYS（カンヌ2023）", "日野自動車 ヒノノニトン"],landmark:true,deceased:false},
+  {id:"gonpa",name:"権八 成裕",kana:"ごんぱ なりひろ",era:"e3",cluster:"dentsu",affiliation:"電通 → シンガタ → ゴンパ事務所",role:"CMプランナー / CD",years:"1998年入社 / シンガタ参画 / 2019年独立",note:"シンガタで佐々木宏の薫陶を受け独立。澤本嘉光との対談ポッドキャスト「澤本・権八のすぐに終わりますから。」がTOKYO FMで放送中。",works:["サントリー 金麦", "Amazon Prime Video", "新しい地図 ブランディング"],landmark:false,deceased:false},
+  {id:"kitao",name:"北尾 昌大",kana:"きたお まさひろ",era:"e3",cluster:"indie",affiliation:"北尾企画事務所（独立）",role:"CMプランナー / CD",years:"フリーランス",note:"コンペ不参加・中長期契約型の徹底した職人スタイル。ノバセル・ビズリーチなど急成長スタートアップの「顔」を一手に担う。",works:["ノバセル TVCM", "ビズリーチ TVCM", "Sales Marker"],landmark:true,deceased:false},
+  {id:"kawaguchi",name:"川口 清勝",kana:"かわぐち きよかつ",era:"e3",cluster:"indie",affiliation:"タグボート 代表",role:"CD / CMプランナー",years:"タグボート継承",note:"岡康道逝去後、タグボートを率いる。「New広告Journal」発起人のひとり（タグボート代表として）。",works:["タグボート継承・運営", "New広告Journal 発起人"],landmark:false,deceased:false},
+  {id:"yamamoto_takafumi",name:"山本 高史",kana:"やまもと たかふみ",era:"e2",cluster:"dentsu",affiliation:"電通 → フロンテッジ",role:"CMプランナー / コピーライター",years:"2001年COY受賞（メダリスト）",note:"キリンビール「復刻ラガー」、JR東日本「東北メール」などで受賞。のちフロンテッジへ。",works:["キリンビール 復刻ラガー", "JR東日本 東北メール", "トヨタ カローラフィールダー"],landmark:false,deceased:false},
+  {id:"nemoto_asami",name:"崎 卓馬（高崎）",kana:"たかさき たくま",era:"e2",cluster:"dentsu",affiliation:"電通",role:"CMプランナー",years:"2001年COYノミネート",note:"若手時代のKDDI、小学館「テレパル」などで頭角を現した。",works:["KDDI ADSL DION", "小学館 テレパル"],landmark:false,deceased:false},
+  {id:"maeda_tomomi",name:"前田 知己",kana:"まえだ ともみ",era:"e1",cluster:"dentsu",affiliation:"電通",role:"コピーライター / CMプランナー",years:"1980年代〜活躍",note:"日清カップヌードル「hungry?」のコンセプトワード「おなかのすいてる人はいませんか？」を作った人物。高崎卓馬も入社時に師事した。",works:["日清カップヌードル コンセプトワード開発", "各種電通CM"],landmark:false,deceased:false},
+  {id:"oishi",name:"大石 タケシ",kana:"おおいし たけし",era:"e4",cluster:"dentsu",affiliation:"電通 第2CRP局",role:"CMプランナー",years:"現役",note:"「明るいCMプランナーの会」のコアメンバー。電通の中堅CMプランナー。",works:["各種TVCM"],landmark:false,deceased:false},
+  {id:"kurita",name:"栗田 雅俊",kana:"くりた まさとし",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / コピーライター",years:"現役",note:"「明るいCMプランナーの会」メンバー。カップヌードル「9分割CM」など。",works:["カップヌードル 9分割CM", "マクドナルド 夜マック"],landmark:false,deceased:false},
+  {id:"yamamoto_tomokazu",name:"山本 友和",kana:"やまもと ともかず",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CD / CMプランナー",years:"現役",note:"「明るいCMプランナーの会」メンバー。テレビとデジタルを横断。",works:["各種ブランドCM"],landmark:false,deceased:false},
+  {id:"sugii",name:"杉井 すみれ",kana:"すぎい すみれ",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / コピーライター",years:"現役",note:"「明るいCMプランナーの会」の若手女性メンバー。注目の現役世代。",works:["各種TVCM"],landmark:false,deceased:false},
+  {id:"sato_yusuke",name:"佐藤 雄介",kana:"さとう ゆうすけ",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー",years:"2014年入社",note:"カップヌードル「HUNGRY DAYS」「アオハルかよ。」で業界注目。若手筆頭格。ACC学生コンクールラジオ大賞経由で入社。",works:["日清カップヌードル HUNGRY DAYS", "日清カップヌードル アオハルかよ。（アニメコラボ）"],landmark:false,deceased:false},
+  {id:"myoen",name:"明円 卓",kana:"みょうえん すぐる",era:"e4",cluster:"dentsu",affiliation:"電通 → kakeru / CHOCOLATE",role:"CMプランナー / CD",years:"2014年入社 / 2020年独立",note:"KDDI au「三太郎」「意識高すぎ！高杉くん」を担当。SNS時代の新世代プランナー。退社後「JANAI COFFEE」など体験型事業も展開。",works:["KDDI/au 意識高すぎ！高杉くん", "KDDI/au 三太郎シリーズ（担当）", "JANAI COFFEE"],landmark:false,deceased:false},
+  {id:"miichioki",name:"見市 沖",kana:"みいち おき",era:"e4",cluster:"dentsu",affiliation:"電通 zero",role:"CD / CMプランナー / コピーライター",years:"2006年入社 / 現役",note:"TCC新人賞、ACC受賞。タイムツリー「はじめました」、ポッキー、パズドラなど。",works:["タイムツリー はじめました", "ポッキー", "パズドラ"],landmark:false,deceased:false},
+  {id:"kanda",name:"神田 祐介",kana:"かんだ ゆうすけ",era:"e3",cluster:"hakuhodo",affiliation:"博報堂 → 神田商事",role:"CD / CMプランナー",years:"独立",note:"「明るいCMプランナーの会」の中心メンバーのひとり。独立後も精力的に活動。",works:["ひらかたパーク TVCM", "各種ブランドCM"],landmark:false,deceased:false},
+  {id:"suzuki",name:"鈴木 智也",kana:"すずき ともや",era:"e4",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー",years:"現役",note:"「明るいCMプランナーの会」メンバー。博報堂の現役中堅CMプランナー。",works:["各種TVCM"],landmark:false,deceased:false},
+  {id:"yoshikane",name:"吉兼 啓介",kana:"よしかね けいすけ",era:"e4",cluster:"hakuhodo",affiliation:"HAKUHODO CABIN",role:"CMプランナー / CD",years:"現役",note:"「明るいCMプランナーの会」メンバー。博報堂グループのブティック所属。",works:["各種TVCM"],landmark:false,deceased:false},
+  {id:"fukube",name:"福部 明浩",kana:"ふくべ あきひろ",era:"e3",cluster:"indie",affiliation:"catch",role:"CMプランナー / コピーライター",years:"独立",note:"電通でコピーライターとして活動後、catchを設立。高崎卓馬との対談でも知られる。",works:["各種TVCM・コピー"],landmark:false,deceased:false},
+  {id:"murata",name:"村田 俊平",kana:"むらた しゅんぺい",era:"e4",cluster:"dentsu",affiliation:"電通 → 電通九州",role:"CMプランナー",years:"2009年入社",note:"宮崎県小林市「ンダモシタン小林市」でACC小田桐昭賞受賞。「東京では自分のCMが作れない」と九州へ転籍した異色の経歴。",works:["宮崎県小林市 ンダモシタン小林市 / フランス語CM（ACC小田桐昭賞）"],landmark:false,deceased:false},
+  {id:"nagahisa",name:"長久 允",kana:"ながひさ まこと",era:"e4",cluster:"dentsu",affiliation:"電通 → 独立",role:"CMプランナー / 映画監督",years:"TCC新人賞 / 独立後映画監督",note:"電通でTCC新人賞受賞後、映画監督に転身。「そうして私たちはプールに金魚を、」など実験的映像作家として高い評価。",works:["映画 そうして私たちはプールに金魚を、", "TCC新人賞"],landmark:false,deceased:false},
+  {id:"kawagoshi",name:"川腰 和徳",kana:"かわごし かずのり",era:"e4",cluster:"dentsu",affiliation:"電通 第3CRプランニング局",role:"CD / アートディレクター",years:"2019年 COY受賞（第31回）",note:"ADとして画で語るCM企画が持ち味。「ブランド広告の職人」として知られる。",works:["各種ブランドCM（ADとして）"],landmark:false,deceased:false},
+  {id:"manabe",name:"眞鍋 亮平",kana:"まなべ りょうへい",era:"e4",cluster:"dentsu",affiliation:"電通 第5CRプランニング局 → NewsPicks Studios CCO",role:"CMプランナー → ECD",years:"1997年入社 / 2020年 COY受賞（第32回）",note:"CMプランナー出身からデジタル・PRへ領域拡張。コロナ禍の「ポカリNEO合唱」でCOY受賞。マスとデジタルの掛け算が強み。",works:["大塚製薬 ポカリNEO合唱（コロナ禍）", "YouTube 好きなことで、生きていく", "アシックス ぜんぶ、カラダなんだ。", "ONE OK ROCK × Honda #10969GVP"],landmark:false,deceased:false},
+  {id:"yamazaki_hiroshi",name:"山﨑 博司",kana:"やまざき ひろし",era:"e4",cluster:"hakuhodo",affiliation:"博報堂クリエイティブコンサルティング局",role:"コピーライター / CD",years:"2021年 COY受賞（第33回）",note:"「THE FIRST TAKE」をプロデュース。コロナ禍の音楽業界への課題解決型クリエイティブが評価。広告を超えた社会課題解決の先駆け。",works:["THE FIRST TAKE（YouTube ch）", "マクドナルド ハッピーセット みんなで！どう解く？", "LIFULL HOME'S FRIENDLY DOOR", "マンダム BE ANYTHING, BE EVERYTHING."],landmark:true,deceased:false},
+  {id:"miyanaga",name:"宮永 充晃",kana:"みやなが みつあき",era:"e4",cluster:"hakuhodo",affiliation:"博報堂 クリエイティブ局 宮永チーム",role:"CD",years:"2024年 COY受賞（第36回）",note:"ドン・キホーテ「ドンドン行こう！」「情熱価格・偏愛めし」などで圧倒的な現場力を発揮。最新のCOY受賞者。",works:["PPIH ドン・キホーテ 偏愛めし", "PPIH ダメ出しの殿堂・マジボイス", "TWINBIRD 匠Premium"],landmark:false,deceased:false},
+  {id:"onoe",name:"尾上 永晃",kana:"おのえ のりあき",era:"e4",cluster:"dentsu",affiliation:"電通 フューチャークリエイティブリード室",role:"プランナー / ECD",years:"2024年 COYメダリスト",note:"「レタス保存用新聞」（味の素）など生活者インサイト直撃のアイデア連発。",works:["味の素 Cook Do レタス保存用新聞", "森永乳業 マウントレーニア もしも東京の真ん中に山があったら"],landmark:false,deceased:false},
+  {id:"sakata_ko",name:"坂田 耕",kana:"さかた こう",era:"e_showa",cluster:"foreign",affiliation:"マッキャンエリクソン博報堂",role:"ECD",years:"1967年入社 / 1989年COY受賞（第1回メダリスト）",note:"マッキャンエリクソン博報堂のECD。ネスカフェ「エクセラ」、コカコーラライトなど。",works:["ネスカフェ エクセラ", "コカコーラライト エクササイズ"],landmark:false,deceased:false},
+  {id:"enuma_shinichi",name:"遠闢 眞一",kana:"えんま しんいち",era:"e1",cluster:"foreign",affiliation:"マッキャンエリクソン",role:"ECD",years:"1993年COY受賞（第5回メダリスト）",note:"マッキャンECDとして日本コカ・コーラ「Georgia 男のやすらぎ」「爽健美茶」などを手がけた。",works:["日本コカコーラ Georgia 男のやすらぎ", "爽健美茶", "オーストラリア政府観光局"],landmark:false,deceased:false},
+  {id:"akiyama",name:"秋山 晶",kana:"あきやま あきら",era:"e_showa",cluster:"indie",affiliation:"講談社 宣伝部 → ライトパブリシティ CEO",role:"コピーライター",years:"1936年生 / 1958年講談社入社 / 1964年ライトパブリシティ移籍",note:"「男は黙ってサッポロビール」（1970）。コピーに書き手の個性を与えた第一人者。80代になった現在も現役。TCCホール・オブ・フェイム2009。日本最長老の現役コピーライター。",works:["サッポロビール 男は黙ってサッポロビール（1970）", "キユーピーマヨネーズ アメリカンシリーズ", "パイオニア ロンサムカーボーイ"],landmark:true,deceased:false},
+  {id:"higurashi",name:"日暮 真三",kana:"ひぐらし しんぞう",era:"e_showa",cluster:"indie",affiliation:"ライトパブリシティ → 日暮真三事務所",role:"コピーライター / 作詞家",years:"1944年生 / 1974年独立",note:"電通コピー局長・近藤朔にスカウトされデビュー。パルコ「原点」キャンペーン。TCC新人賞・クラブ賞。昭和CMコピーの叙情派。",works:["パルコ 原点キャンペーン（石岡瑛子ADと）", "TOTO 新聞広告（TCC クラブ賞）", "クラレ（TCC クラブ賞）"],landmark:false,deceased:false},
+  {id:"nakahata",name:"仲畑 貴志",kana:"なかはた たかし",era:"e_showa",cluster:"indie",affiliation:"サン・アド → 仲畑広告制作所 主宰",role:"コピーライター / CD",years:"1947年生 / 1972年サン・アド / 1981年独立",note:"「コピーライターの神様」。サントリートリス「雨と仔犬」で1981年カンヌ金賞。TOTO「おしりだって、洗ってほしい。」は伝説の一行。糸井・川崎と並ぶコピーブームの三頭政治。TCCホール・オブ・フェイム2015。",works:["TOTO ウォシュレット おしりだって、洗ってほしい。（1982）", "サントリー トリス 雨と仔犬（1981 カンヌ金賞）", "エーザイ チョコラBB 世の中バカが多くて疲れません？", "シャープ 目のつけどころが、シャープでしょ"],landmark:true,deceased:false},
+  {id:"maki_jun",name:"眞木 準",kana:"まき じゅん",era:"e_showa",cluster:"hakuhodo",affiliation:"博報堂 → 独立",role:"コピーライター",years:"1947年生 / 2008年没",note:"「広告貴族」と称された博報堂の天才コピーライター。「恋を何年、休んでますか。」（伊勢丹）は80年代を象徴。TCCホール・オブ・フェイム2013。",works:["伊勢丹 恋を何年、休んでますか。", "カネボウ化粧品 口笛でタクシーをとめる服", "伊勢丹 愛は無断でやってくる。"],landmark:true,deceased:true},
+  {id:"iwasaki",name:"岩崎 俊一",kana:"いわさき しゅんいち",era:"e_showa",cluster:"indie",affiliation:"大毎広告 → レマン → マドラ → 岩崎俊一事務所",role:"コピーライター / CD",years:"1947年生 / 1979年独立 / 2014年没",note:"「一度、ふられてらっしゃい。」（サントリー）、「聴こえてくるのは、いのちです。」（ソニー）。カンヌ銅賞。TCCホール・オブ・フェイム2020。独立系の巨人。",works:["サントリー 一度、ふられてらっしゃい。", "ソニー 聴こえてくるのはいのちです", "トヨタ自動車 21世紀に間に合いました", "日本郵政 年賀状は贈り物だと思う"],landmark:true,deceased:true},
+  {id:"itoi",name:"糸井 重里",kana:"いとい しげさと",era:"e_showa",cluster:"indie",affiliation:"サムシング → 東京糸井重里事務所（ほぼ日）",role:"コピーライター",years:"1948年生 / 1975年TCC新人賞 / 2012年TCCホール・オブ・フェイム",note:"「おいしい生活。」「くうねるあそぶ」。仲畑・川崎と並ぶ「コピーライターブーム三頭政治」。1989年以降は「ほぼ日」を主戦場に広告を超えた存在へ。TCCホール・オブ・フェイム2012。",works:["西武百貨店 おいしい生活。（1983）", "西武百貨店 不思議、大好き。（1982）", "日産 くうねるあそぶ（1988）", "スタジオジブリ もののけ姫 生きろ。"],landmark:true,deceased:false},
+  {id:"kawasaki_toru",name:"川崎 徹",kana:"かわさき とおる",era:"e_showa",cluster:"dentsu",affiliation:"電通映画社 → 独立",role:"CMディレクター / コピーライター",years:"1948年生 / 1971年CMディレクターとして活躍",note:"「ハエハエカカカ キンチョール」「いかにも一般大衆が喜びそうな」（サントリー生樽）。糸井・仲畑と並ぶコピーブームの一角。CMディレクターとして映像で時代を作った昭和のエース。ACC全日本CM大賞グランプリ。",works:["大日本除虫菊 ハエハエカカカ キンチョール", "サントリー生樽 いかにも一般大衆が喜びそうな（ACC大賞）", "富士フイルム それなりに", "パルコ 僕の君は世界一。（糸井重里とコラボ）"],landmark:true,deceased:false},
+  {id:"ichikura",name:"一倉 宏",kana:"いちくら ひろし",era:"e_showa",cluster:"indie",affiliation:"サントリー宣伝部 → 仲畑広告制作所 → 一倉広告制作所",role:"コピーライター",years:"1955年生 / 1978年サントリー入社 / 1990年独立",note:"「きれいなおねえさんは、好きですか。」（パナソニック）、「まだ、ここにない、出会い。」（リクルート）。仲畑の薫陶を受けた継承者。TCCホール・オブ・フェイム2023。",works:["パナソニック きれいなおねえさんは、好きですか。", "リクルート まだ、ここにない、出会い。", "サントリーモルツ うまいんだな、これがっ", "ファミリーマート あなたと、コンビに"],landmark:true,deceased:false},
+  {id:"nishimura_yoshiya",name:"西村 佳也",kana:"にしむら よしや",era:"e_showa",cluster:"indie",affiliation:"サン・アド",role:"コピーライター / CD",years:"TCCホール・オブ・フェイム2013",note:"仲畑貴志と共にサン・アドの両輪を担った。サントリーブランドを長年支えたコピーライター。TCCホール・オブ・フェイム2013。",works:["サントリー長期担当", "サン・アド クリエイティブの柱"],landmark:false,deceased:false},
+  {id:"ando_takashi",name:"安藤 隆",kana:"あんどう たかし",era:"e_showa",cluster:"indie",affiliation:"サン・アド",role:"コピーライター / CD",years:"1960年代〜 / TCC賞受賞",note:"サン・アドでサントリーを長年担当。サントリー「黒烏龍茶」でTCC賞受賞。昭和から2000年代まで現役を続けたサン・アドの核。",works:["サントリー 黒烏龍茶（TCC賞）", "サントリー各種長期担当"],landmark:false,deceased:false},
+  {id:"oka_yasutoshi",name:"岡 康道",kana:"おか やすとし",era:"e_showa",cluster:"dentsu",affiliation:"電通 → TUGBOAT",role:"CMプランナー / CD",years:"1956年生 / 1980年電通入社 / 1999年TUGBOAT設立 / 2020年没",note:"電通の営業経験を経てCMプランナーへ転身という異色キャリア。1999年TUGBOAT設立。サントリー、NTTドコモ、富士フイルムなど数々のブランドキャンペーンを牽引。COY1993・1996年受賞。TCCホール・オブ・フェイム2022。",works:["サントリー モルツ（COY1993）", "フジテレビ", "NTTドコモ", "富士フイルム"],landmark:true,deceased:true},
+  {id:"shimizu_keiichiro",name:"清水 啓一郎",kana:"しみず けいいちろう",era:"e_showa",cluster:"dentsu",affiliation:"電通",role:"コピーライター",years:"TCCホール・オブ・フェイム2011",note:"電通コピーライターの重鎮。TCCホール・オブ・フェイム2011。昭和電通コピーの伝統を体現した存在。",works:["電通コピーライター各種受賞作品"],landmark:false,deceased:false},
+  {id:"sato_yoshihiro",name:"佐藤 義浩",kana:"さとう よしひろ",era:"e2",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / コピーライター",years:"2007〜2008年 COY連続受賞",note:"リクルート、日立製作所、森永製菓、オリエンタルランド等を担当。2年連続COY受賞で実力を証明。",works:["リクルート 各種CM", "日立製作所", "森永製菓", "オリエンタルランド"],landmark:false,deceased:false},
+  {id:"isojima",name:"磯島 拓矢",kana:"いそじま たくや",era:"e2",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / コピーライター",years:"2008年 COYノミネート",note:"旭化成、本田技研、ソニーマーケティング等担当。電通2000年代の実力者。ACC賞受賞。",works:["旭化成 各種CM", "本田技研 各種CM", "ソニーマーケティング"],landmark:false,deceased:false},
+  {id:"asao",name:"朝生 謙二",kana:"あさお けんじ",era:"e2",cluster:"indie",affiliation:"アサツーディ・ケイ",role:"CMプランナー / コピーライター",years:"2008年 COYメダリスト",note:"大塚製薬「SOYJOY」、大塚食品、明治製菓等を担当。ADK系のCMプランナーとして2000年代末に頭角を現した。",works:["大塚製薬 SOYJOY", "大塚食品 CM", "明治製菓"],landmark:false,deceased:false},
+  {id:"nifuji",name:"二藤 正和",kana:"にふじ まさかず",era:"e2",cluster:"indie",affiliation:"読売広告社",role:"CMプランナー / コピーライター",years:"2008年 COYメダリスト",note:"サントリー「角瓶70周年」、JAL、エステー等を担当。読売広告社からのCOYメダリスト。",works:["サントリー 角瓶70周年", "JAL CM", "エステー CM"],landmark:false,deceased:false},
+  {id:"yoshikawa",name:"吉川 隼太",kana:"よしかわ じゅんた",era:"e4",cluster:"dentsu",affiliation:"電通 Future Creative Center",role:"CD / コピーライター",years:"2022年 COYメダリスト",note:"ヤマト運輸「運創業プロジェクト」、ZEBRA「KAKU LAB.」など課題解決型クリエイティブで注目を集める。",works:["ヤマト運輸 運創業プロジェクト", "ZEBRA KAKU LAB.", "mizkan B面レシピ"],landmark:false,deceased:false},
+  {id:"ishizuka",name:"石塚 啓",kana:"いしずか けい",era:"e4",cluster:"dentsu",affiliation:"電通デジタル",role:"CD / コピーライター",years:"2024年 COYメダリスト",note:"「#2531佐藤さん問題」など鋭いソーシャル起点キャンペーンを手がける。デジタル電通の新世代を代表する存在。",works:["#2531佐藤さん問題", "タウグローバルブランディング"],landmark:false,deceased:false},
+  {id:"hanada",name:"花田 礼",kana:"はなだ れい",era:"e4",cluster:"dentsu",affiliation:"電通 Creative KANSAI",role:"CD",years:"2024年 COYメダリスト",note:"マクドナルド「特別じゃない、しあわせな時間。」等で関西電通からCOYメダリストに選出。地方拠点発の優れたクリエイティブを体現。",works:["マクドナルド 特別じゃない、しあわせな時間。", "USJ ユニ春/ユニハロ"],landmark:false,deceased:false},
+  {id:"onodera",name:"小野寺 正人",kana:"おのでら まさと",era:"e4",cluster:"indie",affiliation:"チョコレイト",role:"CD",years:"2024年 COYメダリスト",note:"ポケモン「POKÉDANCE」でバイラルヒット。サントリー「伊右衛門の車窓にて」等。独立系制作会社からCOYメダリストに選出された希少例。",works:["ポケモン POKÉDANCE", "サントリー 伊右衛門の車窓にて"],landmark:true,deceased:false},
+  {id:"yamaguchi_chino",name:"山口 千乃",kana:"やまぐち ちの",era:"e4",cluster:"foreign",affiliation:"TBWA HAKUHODO Disruption Lab",role:"コピーライター",years:"2024年 COYメダリスト",note:"マクドナルド「オードリーのオールナイトマック」、講談社「MANGA MANNERS」等。外資系発・日本発クリエイティブの旗手。",works:["マクドナルド オードリーのオールナイトマック", "講談社 World meets KODANSHA", "講談社 MANGA MANNERS"],landmark:false,deceased:false},
+  {id:"harada_kensuke",name:"原田 堅介",kana:"はらだ けんすけ",era:"e4",cluster:"indie",affiliation:"ADKマーケティング・ソリューションズ / CHERRY",role:"CD / CMプランナー / コピーライター",years:"2024年 COYメダリスト",note:"すしのこラジオCM「OTOMORE」でACCグランプリ。ラジオCMの実験的表現で注目。ADK系からのCOY選出。",works:["すしのこ ラジオCM OTOMORE（ACCグランプリ）", "パラレル 青春看板シリーズ"],landmark:false,deceased:false},
+  {id:"sugiyama_mei",name:"杉山 芽衣",kana:"すぎやま めい",era:"e4",cluster:"hakuhodo",affiliation:"博報堂",role:"アクティベーションディレクター",years:"2024年 COYメダリスト",note:"JO1「CDを売らないCDショップ JO1 MART」、キリンビール「晴れ風アクティベーション」等。アクティベーション発想のクリエイティブで新境地を開いた。",works:["JO1 CDを売らないCDショップ JO1 MART", "キリンビール 晴れ風 アクティベーション"],landmark:false,deceased:false},
+  {id:"haruyama",name:"春山 豊",kana:"はるやま ゆたか",era:"e4",cluster:"hakuhodo",affiliation:"九州博報堂",role:"コピーライター",years:"2024年 COYメダリスト",note:"南陽「ジャンケン」、LAWSON×HAWKS「熱弁」等。九州博報堂からのCOYメダリスト選出は地方コピーライターへの大きな励みとなった。",works:["南陽 ジャンケン", "LAWSON×HAWKS 熱弁"],landmark:false,deceased:false},
+  {id:"hoshi",name:"星 聡宏",kana:"ほし としひろ",era:"e4",cluster:"indie",affiliation:"ADKマーケティング・ソリューションズ",role:"CD / コピーライター",years:"2024年 COYメダリスト",note:"ACジャパン「聞こえてきた声」、三菱電機「しあわせをシェアしよう」等。ADK系コピーライターとして社会課題テーマのCMで評価を得た。",works:["ACジャパン 聞こえてきた声", "三菱電機 しあわせをシェアしよう"],landmark:false,deceased:false},
+  {id:"matsuda_osamu",name:"松田 脩",kana:"まつだ おさむ",era:"e4",cluster:"dentsu",affiliation:"電通東日本",role:"CD / コピーライター",years:"2024年 COYメダリスト",note:"栗山米菓・瀬戸しお「どうやらうまいらしい」、第一興商DAM30TH「1,000銘柄」等。電通東日本発の実力派。",works:["栗山米菓 瀬戸しお どうやらうまいらしい", "第一興商 DAM30TH 1,000銘柄"],landmark:false,deceased:false},
+  {id:"nakamura_hiroki",name:"中村 洋基",kana:"なかむら ひろき",era:"e4",cluster:"indie",affiliation:"電通 → PARTY",role:"インタラクティブCD / プランナー",years:"2000年代〜 / PARTY共同設立",note:"「すぐおわ」パーソナリティ。インタラクティブ×CM領域の開拓者。デジタル時代のCMプランナーの進化形を体現。TCCグランプリ・ACCゴールドなど受賞。",works:["インタラクティブ広告多数", "すぐおわ（TBSラジオ番組）", "TCCグランプリ受賞作品"],landmark:false,deceased:false},
+  {id:"yokozawa",name:"横澤 宏一郎",kana:"よこざわ こういちろう",era:"e2",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー / コピーライター",years:"2007-2008年 COY連続受賞",note:"KONAMI「ウイニングイレブン」TCC賞等。2年連続COY受賞。博報堂の2000年代を代表する実力派。",works:["KONAMI ウイニングイレブン（TCC賞）", "トヨタ", "エステー"],landmark:false,deceased:false},
+  {id:"hattori_chieko",name:"服部 千恵子",kana:"はっとり ちえこ",era:"e1",cluster:"indie",affiliation:"東急エージェンシー",role:"CMプランナー / コピーライター",years:"1993年 COYメダリスト",note:"ライオン「フリー&フリー」等担当。女性CMプランナーの先駆者として昭和末期から平成を駆け抜けた。COY第5回メダリスト。",works:["ライオン フリー&フリー", "エスティローダー", "ハウス食品"],landmark:true,deceased:false},
+  {id:"kosho",name:"小霜 和也",kana:"こしも かずや",era:"e2",cluster:"dentsu",affiliation:"電通 → こっぷす",role:"CMプランナー / CD / コピーライター",years:"1991年電通 / 2013年独立",note:"RIZAP「結果にコミットする」等話題作多数。著書「広告をやめる。」でデジタル時代の広告論も積極発信する異論派。",works:["RIZAP 結果にコミットする", "ソフトバンク 各種CM", "著書「広告をやめる。」"],landmark:false,deceased:false},
+  {id:"okamoto",name:"岡本 欣也",kana:"おかもと きんや",era:"e2",cluster:"dentsu",affiliation:"電通 → 岡本欣也事務所",role:"コピーライター / CMプランナー",years:"1992年電通 / TCC受賞多数",note:"「すぐおわ」でもおなじみの電通出身コピーライター。TCC年鑑編集委員を歴任し、業界の知的啓蒙役として活躍。",works:["各種TCC受賞作品", "すぐおわ（TBSラジオ番組レギュラー）"],landmark:false,deceased:false},
+  {id:"sato_yoshihiro2",name:"佐藤 義浩",kana:"さとう よしひろ",era:"e2",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / コピーライター",years:"2007〜2008年 COY連続受賞",note:"リクルート、日立製作所、森永製菓等担当。2年連続COY受賞で電通2000年代の実力を示した。",works:["リクルート 各種CM", "日立製作所", "森永製菓"],landmark:false,deceased:false},
+  {id:"shinohara",name:"篠原 直樹",kana:"しのはら なおき",era:"e2",cluster:"hakuhodo",affiliation:"博報堂アーキテクト",role:"CMプランナー / コピーライター",years:"2008年 COYメダリスト",note:"日本医師会、大塚製薬、マツダ等担当。博報堂アーキテクト2000年代の顔。COY2008メダリスト。",works:["日本医師会 キャンペーン", "大塚製薬", "マツダ", "ミツカン"],landmark:false,deceased:false},
+  {id:"tsuchiya",name:"土屋 耕一",kana:"つちや こういち",era:"e_showa",cluster:"dentsu",affiliation:"電通",role:"コピーライター / CD",years:"TCC殿堂2003（初代）",note:"TCC殿堂ホール・オブ・フェイム初代選定者の一人。遊び心とユーモアを広告コピーに持ち込んだ電通の名コピーライター。",works:["電通クリエイティブ黎明期を牽引", "TCC受賞多数"],landmark:true,deceased:false},
+  {id:"nishio",name:"西尾 忠久",kana:"にしお ただひさ",era:"e_showa",cluster:"dentsu",affiliation:"電通 → アド・エンジニアーズ",role:"コピーライター / 広告評論家",years:"1930年生 / 1947年電通入社 / 2012年没",note:"DDBの哲学を日本に紹介した啓蒙者。TCC創立（1962年）の中心人物。TCC殿堂2004。日本の広告史の礎を築いた。",works:["TCC創立参加", "著書『日本のコピーライター』"],landmark:true,deceased:true},
+  {id:"higashihata",name:"東畑 幸多",kana:"ひがしはた こうた",era:"e1",cluster:"dentsu",affiliation:"電通 → CHERRY",role:"コピーライター / CMプランナー / CD",years:"1968年生 / 1991年電通入社",note:"「オトナグリコ」で磯野家25年後を描きTCCグランプリ受賞。ドラマ構造をCMに持ち込む名手。",works:["グリコ オトナグリコ（TCCグランプリ）", "JR東日本 大人の休日倶楽部"],landmark:true,deceased:false},
+  {id:"ota_megumi",name:"太田 恵美",kana:"おおた めぐみ",era:"e1",cluster:"indie",affiliation:"太田恵美事務所（電通嘱託）",role:"コピーライター",years:"1993年〜長期担当",note:"JR東海「そうだ 京都、行こう。」シリーズを20年以上書き続けた孤高の書き手。伝説的コピー。",works:["JR東海 そうだ 京都、行こう。（1993〜）"],landmark:true,deceased:false},
+  {id:"kasamatsu",name:"笠原 伸介",kana:"かさはら しんすけ",era:"e1",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー / CD",years:"1993年 COY受賞",note:"J.LEAGUEのネーミング・マーク・ロゴをプロデュースしJリーグブームの立役者に。",works:["Jリーグ ネーミング・ロゴプロデュース（1993）", "日清食品 ラ王"],landmark:true,deceased:false},
+  {id:"toda",name:"戸田 裕一",kana:"とだ ひろかず",era:"e1",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー / CD",years:"1993年 COY受賞（第5回）",note:"味の素「クノールカップスープ」、日産「サニー」等担当。COY第5回受賞。",works:["味の素 クノールカップスープ", "日産 サニー"],landmark:false,deceased:false},
+  {id:"kanda_shinsuke",name:"神谷 幸之助",kana:"かみや こうのすけ",era:"e1",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / コピーライター",years:"1990年代〜活躍",note:"トヨタ企業広告等担当。TCC年鑑の常連編集委員として業界に貢献。",works:["トヨタ 企業広告", "タイ国際航空 CM"],landmark:false,deceased:false},
+  {id:"taniyama",name:"谷山 雅計",kana:"たにやま まさかず",era:"e2",cluster:"hakuhodo",affiliation:"博報堂 → 谷山広告",role:"コピーライター / CD",years:"1984年博報堂 / 1997年独立",note:"著書「広告コピーってなすごいの？」はコピーライター志望者のバイブル。TCC年鑑事業部長も歴任。",works:["TCC新人賞受賞作品群", "著書「広告コピーってなすごいの？」"],landmark:false,deceased:false},
+  {id:"konishi",name:"小西 利行",kana:"こにし としゆき",era:"e2",cluster:"hakuhodo",affiliation:"博報堂 → POOL inc.",role:"コピーライター / CMプランナー / CD",years:"1968年生 / 1993年博報堂 / 2006年独立",note:"CM制作から商品開発・都市開発まで手がける統合型クリエイター。著書「すごいメモ。」等も。",works:["フジテレビ 各種CM", "サントリー BOSS", "著書「すごいメモ。」"],landmark:false,deceased:false},
+  {id:"tsuchiya_k",name:"土屋 耕一",kana:"つちや こういち",era:"e_showa",cluster:"dentsu",affiliation:"電通",role:"コピーライター / CD",years:"TCC殿堂2003（初代）",note:"TCC殿堂ホール・オブ・フェイム初代選定者の一人。遊び心とユーモアを広告コピーに持ち込んだ電通の名コピーライター。",works:["電通クリエイティブ黎明期を牽引", "TCC受賞多数"],landmark:true,deceased:false},
+  {id:"sakamoto_tcc",name:"坂本 進",kana:"さかもと すすむ",era:"e_showa",cluster:"dentsu",affiliation:"電通",role:"コピーライター",years:"TCC殿堂2011",note:"TCC殿堂2011。電通コピーの昭和期を支えた実力者。TCC創設期から長期にわたって業界を牽引した。",works:["電通コピーライター歴任", "TCC受賞多数"],landmark:false,deceased:false},
+  {id:"kondu_saku",name:"近藤 朔",kana:"こんどう さく",era:"e_showa",cluster:"dentsu",affiliation:"電通",role:"コピーライター / コピー局長",years:"TCC殿堂2009",note:"電通コピー局長として日暮真三ら多くの後進をスカウト。TCC殿堂2009。昭和広告コピーの教育者。",works:["電通コピー局長", "宣伝会議コピーライター養成講座講師"],landmark:true,deceased:false},
+  {id:"shimizu_tcc",name:"清水 啓一郎",kana:"しみず けいいちろう",era:"e_showa",cluster:"dentsu",affiliation:"電通",role:"コピーライター",years:"TCC殿堂2011",note:"TCC殿堂2011。電通コピーライターの重鎮として昭和から平成にかけて業界をリードした。",works:["電通コピーライター歴任"],landmark:false,deceased:false},
+  {id:"yamanashi",name:"山梨 広一",kana:"やまなし ひろかず",era:"e2",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"2009年 COY受賞（第21回）",note:"日産、サントリー、資生堂等を担当。COY第21回受賞者。2000年代電通クリエイティブの中堅を担った。",works:["日産 CM", "サントリー CM", "資生堂 CM"],landmark:false,deceased:false},
+  {id:"kasai",name:"河西 智彦",kana:"かさい ともひこ",era:"e3",cluster:"dentsu",affiliation:"電通 → CHERRY",role:"CMプランナー / CD",years:"2010年 COY受賞（第22回）",note:"CHERRY設立メンバー。電通黄金世代から独立した実力派。NTTドコモ、トヨタ等担当。COY第22回受賞。",works:["NTTドコモ CM", "トヨタ 各種CM"],landmark:false,deceased:false},
+  {id:"wada_ryoichi",name:"和田 崚一",kana:"わだ りょういち",era:"e4",cluster:"hakuhodo",affiliation:"博報堂",role:"コピーライター / CMプランナー",years:"2020年代活躍",note:"資生堂、HONDA、ユニクロ等の現代的ブランドCMを担当。博報堂の令和世代を代表する書き手。",works:["資生堂 CM", "HONDA CM", "ユニクロ CM"],landmark:false,deceased:false},
+  {id:"kaneko_yu",name:"金子 裕",kana:"かねこ ゆう",era:"e4",cluster:"indie",affiliation:"STORIES（独立系）",role:"CD / CMプランナー",years:"2020年代活躍",note:"独立系プロダクション出身のCD。マス広告とデジタルを横断する現代的なクリエイティブで注目される。",works:["独立系クリエイティブ多数"],landmark:false,deceased:false},
+  {id:"shimizu_ayaka",name:"清水 彩香",kana:"しみず あやか",era:"e4",cluster:"hakuhodo",affiliation:"博報堂",role:"コピーライター / CMプランナー",years:"2010年代後半〜活躍",note:"博報堂の女性コピーライター・CMプランナー。資生堂「I'M SORRY MY ENGLISH」など女性目線のコピーで頭角を現す。",works:["資生堂 I'M SORRY MY ENGLISH", "各種ブランドCM"],landmark:false,deceased:false},
+  {id:"ito_naoki",name:"伊藤 直樹",kana:"いとう なおき",era:"e3",cluster:"adk",affiliation:"ADK→GT→W+K Tokyo→PARTY",role:"CD / アーティスト / 起業家",years:"1995年ADK入社 / 2011年PARTY設立",note:"ADK出身でデジタルとリアルを融合するPARTYを設立。カンヌライオンズ日本人最多14ライオン。WIRED日本版CD。",works:["相模ゴム工業 LOVE DISTANCE（カンヌフィルム金賞）", "Nike / Google / SONY各種", "成田空港第3ターミナル空間デザイン"],landmark:true,deceased:false},
+  {id:"nakajima_kaz",name:"中島 和哉",kana:"なかじま かずや",era:"e2",cluster:"adk",affiliation:"ADK",role:"CD / コピーライター",years:"2000年代〜活躍 / ADFESTニューディレクター金賞",note:"ADKのクリエイティブを牽引。アドフェスト2011ニューディレクター金賞。",works:["京楽栄開発 Dad's Love（ADFESTニューディレクター金賞2011）"],landmark:false,deceased:false},
+  {id:"kaneda_yasushi",name:"金田 靖",kana:"かねだ やすし",era:"e4",cluster:"adk",affiliation:"ADK CO→navy",role:"CMプランナー / CD",years:"2023年navy設立",note:"ADKクリエイティブ・ワン出身。2023年クリエイティブブティック「navy」設立メンバー。",works:["ADK CO各種案件", "navy設立（2023）"],landmark:false,deceased:false},
+  {id:"yonezawa_katsuo",name:"米澤 克雄",kana:"よねざわ かつお",era:"e4",cluster:"adk",affiliation:"ADK CO→navy（共同CEO）",role:"CD / 共同CEO",years:"2023年navy設立",note:"ADKクリエイティブ・ワン出身。navy共同CEOとして設立。",works:["ADK CO各種案件", "navy設立 共同CEO（2023）"],landmark:false,deceased:false},
+  {id:"asai_masaya",name:"浅井 雅也",kana:"あさい まさや",era:"e4",cluster:"foreign",affiliation:"TBWA HAKUHODO→Apple→Droga5 Tokyo CCO",role:"CD / CCO",years:"Droga5 Tokyo 2021年設立 / CCO就任",note:"元TBWA HAKUHODO Global CD。アップルブランディング6年担当。2021年Droga5 Tokyo設立CCO。カンヌ100賞以上受賞。",works:["Apple ブランディング（6年）", "ユニクロ グローバルクリエイティブ監修", "Droga5 Tokyo設立・CCO"],landmark:true,deceased:false},
+  {id:"sugiyama_motonori",name:"杉山 元規",kana:"すぎやま もとのり",era:"e4",cluster:"foreign",affiliation:"Ogilvy→TBWA HAKUHODO→Droga5 Tokyo ECD",role:"ECD / CMプランナー",years:"2006年Ogilvy / 2020年Droga5 Tokyo / 2022年COY受賞",note:"Ogilvy→TBWA HAKUHODOを経てDroga5 Tokyo立ち上げECD。2022年COY＆40 Under 40 APACダブル受賞。",works:["TCC新人賞", "Cannes Lions ブロンズ", "ACC/ADFESTグランプリ", "JAAA COY 2022"],landmark:true,deceased:false},
+  {id:"ishikura_issei",name:"石倉 一誠",kana:"いしくら いっせい",era:"e4",cluster:"foreign",affiliation:"TBWA HAKUHODO→博報堂→Droga5 Tokyo CD",role:"CD / Experience Designer",years:"2010年代〜活躍",note:"TBWA HAKUHODO・博報堂を経てDroga5 Tokyo参画。CM企画・コピーライティングからデジタル体験設計まで担う。",works:["TBWA HAKUHODO時代ACC/ADFESTグランプリ", "Cannes Lionsブロンズ", "TCC新人賞"],landmark:false,deceased:false},
+  {id:"tanaka_toru",name:"田中 トオル",kana:"たなか とおる",era:"e3",cluster:"cyber",affiliation:"電通→ワンスカイ→GT→CyberAgent",role:"CD / CMプランナー",years:"電通入社→GT設立→CA移籍",note:"電通でコピーライター・CMプランナーとして杉山恒太郎の下で腕を磨く。GT設立、その後CAへ。伊藤直樹と同僚。",works:["電通時代各種ブランドCM", "GT時代各種CM", "CyberAgent ブランドクリエイティブ局長"],landmark:false,deceased:false},
+  {id:"shinohara_makoto",name:"篠原 誠",kana:"しのはら まこと",era:"e3",cluster:"indie",affiliation:"電通→篠原誠事務所（2018）",role:"CD / CMプランナー / 作詞家",years:"1995年電通 / 2015年COY / 2018年独立",note:"au「三太郎シリーズ」でCM好感度3年連続1位。トヨタイムズ、UQ、花王アタック。CMソング作詞（海の声）NHK紅白。2015年COY。",works:["au 三太郎シリーズ TCCグランプリ・ACCグランプリ", "トヨタイムズ", "UQモバイル", "家庭教師のトライ ハイジシリーズ"],landmark:true,deceased:false},
+  {id:"myoen_taku",name:"明円 卓",kana:"みょうえん たく",era:"e4",cluster:"indie",affiliation:"電通→kakeru / CHOCOLATE",role:"CD / プランナー",years:"2014年電通 / 2020年独立 kakeru設立",note:"電通でCMプランニング。篠原誠とau「意識高すぎ！高杉くん」。2020年独立しkakeru設立。",works:["au 意識高すぎ！高杉くんシリーズ", "トヨタイムズ", "フワちゃんリモートCM作ってみた"],landmark:false,deceased:false},
+  {id:"saito_taro",name:"齋藤 太郎",kana:"さいとう たろう",era:"e3",cluster:"indie",affiliation:"電通→dof（独立）",role:"コミュニケーションデザイナー / CD",years:"1995年電通 / 2004年dof設立",note:"電通→2004年dof独立。篠原誠と同期。サントリー角ハイボールブランディングなど。",works:["サントリー 角ハイボール ブランディング", "dof設立（2004）"],landmark:false,deceased:false},
+  {id:"doi_ken",name:"土井 健",kana:"どい けん",era:"e4",cluster:"digital",affiliation:"電通→テレシー代表取締役",role:"代表取締役",years:"2021年テレシー設立",note:"電通×CARTA共同事業から独立。運用型テレビCMサービス「テレシー」設立。1年で70倍成長。",works:["テレシー設立（2021）", "運用型テレビCMサービス TELECY"],landmark:true,deceased:false},
+  {id:"kishi_kazuya",name:"貴志 和也",kana:"きし かずや",era:"e4",cluster:"digital",affiliation:"テレシー CPLO",role:"CPLO（Chief Planning Officer）",years:"2021年〜テレシー",note:"テレシーのプランニング部門CPLO。定性・定量ハイブリッドプランニングを実践。",works:["テレシー プランニング・リサーチ統括"],landmark:false,deceased:false},
+  {id:"tanabe",name:"田部 正樹",kana:"たなべ まさき",era:"e4",cluster:"digital",affiliation:"ラクスル Novasel",role:"VP / Novasel責任者",years:"2010年代〜ラクスル",note:"ラクスルNovasel立ち上げ。北尾昌大との共著でCM効果測定を業界に提言。",works:["ラクスル Novasel事業立ち上げ", "北尾昌大との共著"],landmark:true,deceased:false},
+  {id:"nakamura_hiroki_p",name:"中村 洋基",kana:"なかむら ひろき",era:"e3",cluster:"indie",affiliation:"電通→PARTY共同設立者",role:"テクニカルCD",years:"電通→2011年PARTY設立",note:"電通デジタルクリエイティブ出身。PARTYの共同設立者の一人。インタラクティブ領域のパイオニア。",works:["電通インタラクティブ各種", "PARTY設立メンバー（2011）"],landmark:false,deceased:false},
+  {id:"shima",name:"嶋 浩一郎",kana:"しま こういちろう",era:"e2",cluster:"hakuhodo",affiliation:"博報堂→博報堂ケトル→本屋B&B",role:"CMプランナー / 編集者 / 起業家",years:"博報堂ケトル設立 / 本屋B&B運営",note:"博報堂でCMプランナーとして活躍後、博報堂ケトルを設立。編集者・起業家としても幅広く活動。New広告Journal発起人の一人。",works:["博報堂ケトル設立", "本屋B&B共同経営", "New広告Journal発起人"],landmark:true,deceased:false},
+  {id:"sasaki_yasuharu",name:"佐々木 康晴",kana:"ささき やすはる",era:"e3",cluster:"dentsu",affiliation:"電通 ECD / クリエイティブ局長",role:"ECD",years:"電通 現役ECD",note:"電通クリエイティブの現役トップ。New広告Journal発起人の一人。",works:["電通 クリエイティブ局長", "New広告Journal発起人"],landmark:true,deceased:false},
+  {id:"aso_tetsuro",name:"麻生 哲朗",kana:"あそう てつろう",era:"e3",cluster:"indie",affiliation:"TUGBOAT",role:"CMプランナー / CD",years:"TCC/ACC最多クラス 2019-2025",note:"TUGBOAT所属。岡康道の薫陶を受け、三井住友「Olive」「通帳の人」、さとふる、住友生命1UPシリーズなどロングヒット連発。令和のTCC/ACC受賞回数は業界最多クラス。",works:["三井住友銀行 Olive「通帳の人」（ACC2025グランプリ）", "さとふる各シリーズ（TCC2023/2024グランプリ）", "住友生命 1UPシリーズ（ACC2017グランプリ）", "Sansan ブランドCM"],landmark:true,deceased:false},
+  {id:"tsuji_kentaro",name:"辻 健太郎",kana:"つじ けんたろう",era:"e4",cluster:"indie",affiliation:"TUGBOAT／電通",role:"CMプランナー",years:"TCC2025 / ACC2025",note:"TUGBOATに関わりながら電通で活動。三井住友銀行「通帳の人」シリーズで麻生哲朗と共作。",works:["三井住友銀行 Olive「通帳の人」（TCC/ACC2025）"],landmark:false,deceased:false},
+  {id:"furukawa_masayuki",name:"古川 雅之",kana:"ふるかわ まさゆき",era:"e3",cluster:"dentsu",affiliation:"電通東日本（元電通関西）",role:"CMプランナー / CD",years:"TCC/ACC 2019-2025 計12回",note:"赤城乳業「ソフ」でACC/TCC連続受賞。小堀友樹・茗荷恭平とユニットを組み、関西発の実験的CM表現を量産。大日本除虫菊ゴンゴンシリーズ等。",works:["赤城乳業 ソフ シリーズ（ACC2020-2025 グランプリ/ゴールド）", "大日本除虫菊 ゴンゴン", "赤城乳業 ガツン、とみかん"],landmark:true,deceased:false},
+  {id:"kobori_yuki",name:"小堀 友樹",kana:"こぼり ゆうき",era:"e4",cluster:"dentsu",affiliation:"電通（Creative KANSAI）",role:"CMプランナー / CD",years:"ACC 2020-2025",note:"古川雅之・茗荷恭平とともに関西発のユニークCM表現を牽引。「ソフ」「ガツン」「NHKEテレ テクネ」等。",works:["赤城乳業 ソフシリーズ（ACC多数）", "NHKEテレ テクネ 映像の教室（ACC2017）"],landmark:false,deceased:false},
+  {id:"myoga_kyohei",name:"茗荷 恭平",kana:"みょうが きょうへい",era:"e4",cluster:"dentsu",affiliation:"電通（Creative KANSAI）",role:"CMプランナー / CW",years:"ACC 2020-2025",note:"古川雅之・小堀友樹ユニットのコピーライター/プランナー。「ソフ」シリーズのキャラクター的なコピーを担う。",works:["赤城乳業 ソフシリーズ（ACC多数）", "大日本除虫菊 ゴンゴン"],landmark:false,deceased:false},
+  {id:"naokawa_takahisa",name:"直川 隆久",kana:"なおかわ たかひさ",era:"e3",cluster:"dentsu",affiliation:"電通関西支社",role:"CMプランナー / CD",years:"ACC2020 ゴールド",note:"電通関西。大日本除虫菊「ゴンゴン」で古川雅之と共同CD。関西系のリアリズム表現の担い手。",works:["大日本除虫菊 ゴンゴン（ACC2020 ゴールド）"],landmark:false,deceased:false},
+  {id:"mishima_kunihiko",name:"三島 邦彦",kana:"みしま くにひこ",era:"e3",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC/ACC 2020-2025 計6回",note:"電通のCM・コンテンツ企画。Netflix「人間まるだし」（ACCグランプリ2020）、Netflix「ONE PIECE」TCC賞（2024）など。",works:["Netflix 人間まるだし（ACCグランプリ2020）", "Netflix ONE PIECE「いいものつくろう」（TCC賞2024）", "Netflix 極悪女王「プロだから」（TCC賞2025）"],landmark:false,deceased:false},
+  {id:"suzuki_shintaro",name:"鈴木 晋太郎",kana:"すずき しんたろう",era:"e3",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CW",years:"TCC/ACC 2019-2022",note:"電通でCMプランナーとして活動。篠原誠と組み花王アタックゼロ等。TCC/ACC複数受賞。",works:["花王 アタックZERO シリーズ（ACC2020）", "大塚製薬 SOYJOY（ACC2019）"],landmark:false,deceased:false},
+  {id:"aneha_iori",name:"姉川 伊織",kana:"あねかわ いおり",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CW",years:"TCC2023/2025 ACC2025",note:"電通の若手プランナー。KDDI UQ応援割（TCC2025）、BotExpress（TCC2025）等。",works:["KDDI UQ 親子応援割（TCC2025）", "Bot Express（TCC2025）", "電通若手旗手"],landmark:false,deceased:false},
+  {id:"hayasaka_naoki",name:"早坂 尚樹",kana:"はやさか なおき",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC2025 / ACC2024/2025",note:"電通の若手CD/プランナー。花王メリット「最終回は気づかないうちに終わっていく」でTCC2025グランプリを栗田雅俊と共受賞。",works:["花王 メリット（TCC2025グランプリ 栗田雅俊と共作）", "花王 メリット各シリーズ（ACC2024/2025）"],landmark:false,deceased:false},
+  {id:"tatsuno_anna",name:"辰野 アンナ",kana:"たつの あんな",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC 2024-2025",note:"電通の若手プランナー。花王メリット、日本マクドナルド等の現役若手。ACC2024/2025連続受賞。",works:["花王 メリット シリーズ（ACC2024/2025）", "日本マクドナルド ティロリミックス（ACC2025）"],landmark:false,deceased:false},
+  {id:"iwata_jumpei",name:"岩田 純平",kana:"いわた じゅんぺい",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CW",years:"TCC2025",note:"電通。花王企業広告「その水は」でTCC賞2025受賞。花王アタックZEROのコピーも担当。",works:["花王 企業広告「その水は」（TCC賞2025）", "花王 アタックZERO"],landmark:false,deceased:false},
+  {id:"kitakyoko",name:"北 恭子",kana:"きた きょうこ",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CW",years:"TCC2024/2025",note:"電通の女性プランナー。サントリープレミアムモルツ「無言の父たち」「飲みに誘うのムズすぎ問題」など受賞。",works:["サントリー プレミアムモルツ（TCC2024/2025）"],landmark:false,deceased:false},
+  {id:"takakami_shin",name:"高上 晋",kana:"たかかみ しん",era:"e2",cluster:"dentsu",affiliation:"連／ワンスカイ／電通",role:"CD / プロデューサー",years:"ACC 2019-2020",note:"ワンスカイ経由で電通と連携。サントリーBOSS宇宙人ジョーンズシリーズのCD。",works:["サントリー BOSS 宇宙人ジョーンズ シリーズ（ACC2019/2020）"],landmark:false,deceased:false},
+  {id:"tsutsui_haruko",name:"筒井 晴子",kana:"つつい はるこ",era:"e3",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CW",years:"TCC2022 / ACC2020",note:"電通。大塚製薬ポカリスエット等でプランニング。磯島拓矢の作品に複数参加。",works:["大塚製薬 ポカリスエット（ACC2020）", "各種電通案件"],landmark:false,deceased:false},
+  {id:"tomita_takayuki",name:"冨田 孝行",kana:"とみた たかゆき",era:"e4",cluster:"dentsu",affiliation:"電通東日本",role:"CMプランナー / CW",years:"TCC2025",note:"電通東日本。花王アタックZERO、栗山米菓「瀬戸しお」等TCC2025受賞。",works:["栗山米菓 瀬戸しお（TCC賞2025）", "花王 アタックZERO"],landmark:false,deceased:false},
+  {id:"tobasu_tomoyuki",name:"鳥巣 智行",kana:"とばす ともゆき",era:"e3",cluster:"dentsu",affiliation:"電通九州",role:"CMプランナー / CD",years:"TCC2025",note:"電通九州の実力派プランナー。長崎新聞「8.9平和企画 3秒」でTCC賞2025受賞。地域密着型の社会派CM。",works:["長崎新聞 8.9平和企画「3秒」（TCC賞2025）"],landmark:false,deceased:false},
+  {id:"enomoto_takuro",name:"榎本 卓朗",kana:"えのもと たくろう",era:"e3",cluster:"hakuhodo",affiliation:"博報堂 / catch / ENOAD",role:"CMプランナー / CD",years:"ACC 2021-2025 計7回",note:"博報堂→catch。福部明浩の右腕として大塚製薬カロリーメイトシリーズを共同プランニング。富士通arrowsでもACC受賞。令和のACC最多受賞クラス。",works:["大塚製薬 カロリーメイト シリーズ（ACC2021-2025 グランプリ/ゴールド 福部明浩と共作）", "富士通 arrows 割れない刑事（ACC2018）", "大塚製薬 ボディメンテ「THE DAY」（ACC2025グランプリ）"],landmark:true,deceased:false},
+  {id:"imura_mitsuaki",name:"井村 光明",kana:"いむら みつあき",era:"e3",cluster:"hakuhodo",affiliation:"博報堂→チャイム（2025独立）",role:"CMプランナー / CD",years:"ACC 2017-2019 グランプリ/ゴールド",note:"博報堂で2025年独立しチャイム設立。UHA味覚糖「さけるグミ」シリーズでACCグランプリ（2018）含む多数受賞。",works:["UHA味覚糖 さけるグミ シリーズ（ACCグランプリ2018・ゴールド2017/2019）", "新日邦 コンコルド（ACC2018）", "新生フィナンシャル レイク"],landmark:true,deceased:false},
+  {id:"okuyama_yuta",name:"奥山 雄太",kana:"おくやま ゆうた",era:"e4",cluster:"hakuhodo",affiliation:"博報堂 / SIX",role:"CMプランナー / CD",years:"TCC2024 / ACC2024",note:"博報堂SIX所属。PlayStation×King Gnu「限界突破」、相鉄東急直通「父と娘の風景」等でデジタル×映像の融合型表現を実現。",works:["PlayStation × King Gnu「限界突破」", "相鉄東急直通記念「父と娘の風景」（TCC2024）", "PlayStation × 米津玄師「遊びのない世界なんて」"],landmark:false,deceased:false},
+  {id:"ogawa_yuhito",name:"小川 祐人",kana:"おがわ ゆうひと",era:"e4",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー / CD",years:"TCC/ACC 2020-2025",note:"博報堂の若手プランナー。キングジムテプラ（TCC2025）、各種ブランドCMで複数受賞。",works:["キングジム テプラ「#おねがいテプラ」（TCC賞2025）", "博報堂各種案件（ACC/TCC2020/2021）"],landmark:false,deceased:false},
+  {id:"ogihara_kairi",name:"荻原 海里",kana:"おぎわら かいり",era:"e4",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー / CW",years:"TCC2023 / ACC2023",note:"博報堂の若手プランナー。大塚製薬カロリーメイト「入学からこの世界だった僕たちへ。」（ACC2023）等。コロナ世代に向けたコピーが話題。",works:["大塚製薬 カロリーメイト「入学からこの世界だった僕たちへ。」（ACC2023）", "大塚製薬 カロリーメイト（TCC2023）"],landmark:false,deceased:false},
+  {id:"nakata_minori",name:"中田 みのり",kana:"なかた みのり",era:"e4",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー / 演出",years:"ACC 2023-2024",note:"博報堂。企画と演出を行き来しながら、大塚製薬カロリーメイト「光も影も」（ACC2024グランプリ 福部明浩と共作）等。アーティストMVも手がける。",works:["大塚製薬 カロリーメイト「光も影も」（ACC2024グランプリ）", "YOASOBI・Ado・VaundyなどアーティストMV"],landmark:false,deceased:false},
+  {id:"arumoto_sayaka",name:"有元 沙矢香",kana:"ありもと さやか",era:"e4",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー / CD",years:"TCC2020 / ACC2024",note:"博報堂の女性プランナー。朝日放送テレビM-1グランプリ企画（ACC2024）、サントリー天然水（ACC2025 東畑幸多と）等。",works:["朝日放送テレビ M-1グランプリ2023（ACC2024 ゴールド）", "サントリー天然水（ACC2025 ゴールド）"],landmark:false,deceased:false},
+  {id:"ogata_mariko",name:"尾形 真理子",kana:"おがた まりこ",era:"e3",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー / CW",years:"TCC2019 / ACC2020",note:"博報堂のコピーライター/プランナー。富士通arrows「割れない刑事」（ACC2018）のコピー担当。",works:["富士通 arrows 割れない刑事（ACC2018）", "大王製紙 アテント（ACC2021 細川美和子と）"],landmark:false,deceased:false},
+  {id:"kimura_kentaro",name:"木村 健太郎",kana:"きむら けんたろう",era:"e3",cluster:"hakuhodo",affiliation:"博報堂ケトル",role:"CMプランナー / CD / コミュニケーションデザイナー",years:"ACC2019 グランプリ",note:"博報堂ケトル設立メンバー。タクティーjms「愛の停止線」でACCフィルムBグランプリ（2019）。統合コミュニケーション設計の第一人者。",works:["タクティー jms「愛の停止線」（ACCフィルムBグランプリ2019）"],landmark:true,deceased:false},
+  {id:"ito_genta",name:"伊藤 源太",kana:"いとう げんた",era:"e3",cluster:"hakuhodo",affiliation:"博報堂ケトル",role:"CMプランナー / CD",years:"ACC 2019-2020",note:"博報堂ケトル。jms「愛の停止線」シリーズの共同プランナー（木村健太郎と）。",works:["タクティー/JMS jms「愛の停止線」（ACCグランプリ2019・ゴールド2020）"],landmark:false,deceased:false},
+  {id:"kojima_reiko",name:"児島 令子",kana:"こじま れいこ",era:"e2",cluster:"indie",affiliation:"児島令子事務所",role:"コピーライター / CMプランナー",years:"TCC多数 2019-2024",note:"独立系コピーライター/プランナー。Tinder「愛は他人と」（TCC2024）等、女性視点の社会的コピー。TCC女性初のグランプリ受賞者。",works:["Tinder「愛は他人と」（TCC賞2024）", "LINE モバイル 愛と革新（ACC2017 山崎隆明と）", "多数のTCC受賞作"],landmark:true,deceased:false},
+  {id:"fujii_ryo",name:"藤井 亮",kana:"ふじい りょう",era:"e3",cluster:"indie",affiliation:"フリーランス（元電通関西）",role:"CMプランナー / 演出家",years:"TCC2023 / ACC2022グランプリ",note:"電通関西出身のフリーランス演出家/プランナー。奇譚クラブ「カプセルトイの歴史」でACCフィルムBグランプリ（2022）。NHKEテレ「テクネ」等独特の映像表現。",works:["奇譚クラブ カプセルトイの歴史（ACCフィルムBグランプリ2022）", "NHKEテレ テクネ 映像の教室（ACC2017）", "EMシステムズ（TCC2023）"],landmark:true,deceased:false},
+  {id:"yamauchi_kenji",name:"山内 ケンジ",kana:"やまうち けんじ",era:"e2",cluster:"indie",affiliation:"静鉄アド・パートナーズ／フリーランス",role:"演出家 / CMプランナー",years:"TCC/ACC 2017-2019",note:"静岡ローカル発・全国区の異才。新日邦コンコルド「悪を食うパヤ」シリーズでACC/TCC多数受賞。舞台演出家としても活動する異色の存在。",works:["新日邦 コンコルド「悪を食うパヤ」シリーズ（ACC2017/2018/2019）", "TCC多数受賞"],landmark:true,deceased:false},
+  {id:"hosokawa_miwako",name:"細川 美和子",kana:"ほそかわ みわこ",era:"e3",cluster:"indie",affiliation:"ADKクリエイティブ・ワン→電通",role:"CMプランナー / CW",years:"TCC/ACC 2017-2021",note:"ADK→電通。大王製紙アテント（ACC2021 小田桐昭のCDのもと）、東京ガス「家族の絆」（澤本嘉光と共作）等。女性視点の生活系CMを多数手がける。",works:["大王製紙 アテント シリーズ（ACC2021）", "東京ガス 家族の絆（ACC2017/2018）"],landmark:false,deceased:false},
+  {id:"oka_yukari",name:"岡 ゆかり",kana:"おか ゆかり",era:"e4",cluster:"indie",affiliation:"電通→（つづく）",role:"CMプランナー / CD",years:"ACC2025",note:"電通→独立系プロダクション（つづく）。サントリー天然水（ACC2025 ゴールド 東畑幸多・佐野研二郎と）。",works:["サントリー天然水「大自然を味方に」（ACC2025 ゴールド）"],landmark:false,deceased:false},
+  {id:"okano_sohei",name:"岡野 草平",kana:"おかの そうへい",era:"e3",cluster:"indie",affiliation:"電通→シンガタ",role:"CMプランナー / CW",years:"TCC2017/2023 ACC2017/2018/2023",note:"電通→シンガタ（澤本嘉光の下）。東京ガス「家族の絆」シリーズを長年共同プランニング。",works:["東京ガス 家族の絆 シリーズ（ACC2017-2023 澤本嘉光と）", "TCC/ACC複数受賞"],landmark:false,deceased:false},
+  {id:"hosokawa_miwako_adk",name:"三井 明子",kana:"みつい あきこ",era:"e3",cluster:"adk",affiliation:"ADKクリエイティブ・ワン",role:"CMプランナー / CD",years:"TCC2019",note:"ADKクリエイティブ・ワン所属のプランナー。細川美和子と同チームで活動。",works:["ADK CO各種案件（TCC2019）"],landmark:false,deceased:false},
+  {id:"p_d9cc7344",name:"泉田岳",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通　TOKYO",role:"CMプランナー / CD",years:"TCC受賞 2019・2025",note:"令和TCC受賞者。所属：電通　TOKYO。",works:["TCC TCC賞 2025: 企業広告 ありがとうって言われてる同僚を見たいじゃん", "TCC TCC賞 2019: ホットペッパービューティー キッカケなんか、春でいい。"],landmark:false,deceased:false},
+  {id:"p_8a3ca014",name:"関戸貴美子",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2024・2025",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2025: 花王", "ACC ゴールド 2024: 花王"],landmark:false,deceased:false},
+  {id:"p_2ed04931",name:"水本晋平",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通／（つづく）／MR＿DESIGN",role:"CMプランナー / CD",years:"ACC受賞 2024・2025",note:"令和ACC受賞者。所属：電通／（つづく）／MR＿DESIGN。",works:["ACC ゴールド 2025: サントリーホールディングス", "ACC ゴールド 2024: 朝日放送テレビ"],landmark:false,deceased:false},
+  {id:"p_763e754d",name:"正親篤",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通／なかよしデザイン",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：電通／なかよしデザイン。",works:["ACC ゴールド 2020: 大塚製薬"],landmark:false,deceased:false},
+  {id:"p_1699298f",name:"中野仁嘉",kana:"",era:"e4",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー / CD",years:"ACC受賞 2022",note:"令和ACC受賞者。所属：博報堂。",works:["ACC ゴールド 2022: 日本民間放送連盟"],landmark:false,deceased:false},
+  {id:"p_4075678d",name:"小松洋一",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2020: カネボウ化粧品"],landmark:false,deceased:false},
+  {id:"p_3940aa0b",name:"松井一紘",kana:"",era:"e3",cluster:"indie",affiliation:"ティー・ワイ・オー",role:"プロデューサー（制作会社）",years:"ACC受賞 2019",note:"令和ACC受賞者。所属：ティー・ワイ・オー。",works:["ACC グランプリ 2019: ブックオフコーポレーション"],landmark:false,deceased:false},
+  {id:"p_823f9d18",name:"松村祐治",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2021",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2021: 日清食品ホールディングス"],landmark:false,deceased:false},
+  {id:"p_147c7275",name:"玉川健司",kana:"",era:"e3",cluster:"indie",affiliation:"ＡＤＫマーケティング・ソリューションズ",role:"CMプランナー / CD",years:"ACC受賞 2019",note:"令和ACC受賞者。所属：ＡＤＫマーケティング・ソリューションズ。",works:["ACC ゴールド 2019: Goodman Service"],landmark:false,deceased:false},
+  {id:"p_78e8b173",name:"田母神龍",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2020: 加賀市"],landmark:false,deceased:false},
+  {id:"p_4b924d94",name:"森井聖浩",kana:"",era:"e4",cluster:"indie",affiliation:"東急エージェンシー",role:"CMプランナー / CD",years:"ACC受賞 2023",note:"令和ACC受賞者。所属：東急エージェンシー。",works:["ACC ゴールド 2023: ＡCジャパン"],landmark:false,deceased:false},
+  {id:"p_85fcb334",name:"三浦慎也",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC受賞 2025",note:"令和TCC受賞者。所属：電通。",works:["TCC TCC賞 2025: プレミアムモルツ 飲みに誘うのムズすぎ問題"],landmark:false,deceased:false},
+  {id:"p_337bccdc",name:"並木万依",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC受賞 2025",note:"令和TCC受賞者。所属：電通。",works:["TCC TCC賞 2025: UQ 親子応援割 それは思い出の量だから"],landmark:false,deceased:false},
+  {id:"p_cfab650d",name:"諸橋秀明 姉崎真歩",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC受賞 2025",note:"令和TCC受賞者。所属：電通。",works:["TCC TCC賞 2025: 一番搾り糖質ゼロ じゃ糖質飲んでる人がカッコいいんですか"],landmark:false,deceased:false},
+  {id:"p_8dda2759",name:"森田一成",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC受賞 2024",note:"令和TCC受賞者。所属：電通。",works:["TCC TCC賞 2024: 企業CM 私たちは考えました"],landmark:false,deceased:false},
+  {id:"p_d708c2c5",name:"綿野賢",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC受賞 2023",note:"令和TCC受賞者。所属：電通。",works:["TCC TCC賞 2023: 企業広告 運転手さん、前の車を追ってくれ"],landmark:false,deceased:false},
+  {id:"p_9d2b3d6e",name:"木村隆太",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC受賞 2023",note:"令和TCC受賞者。所属：電通。",works:["TCC TCC賞 2023: 企業広告 馴染みのない日本語 妻の転勤で引っ越します"],landmark:false,deceased:false},
+  {id:"p_35f43127",name:"田中直基",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC受賞 2022",note:"令和TCC受賞者。所属：電通。",works:["TCC TCCグランプリ 2022: 企業広告 あんなににぎやかなのにみんなの声が聞こえる。人生には、飲食店がいる"],landmark:false,deceased:false},
+  {id:"p_06a56a10",name:"上島史朗",kana:"",era:"e4",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー / CD",years:"TCC受賞 2021",note:"令和TCC受賞者。所属：博報堂。",works:["TCC TCC賞 2021: 企業広告 レシートは、希望のリストになった"],landmark:false,deceased:false},
+  {id:"p_a7949b28",name:"河野正人",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC受賞 2021",note:"令和TCC受賞者。所属：電通。",works:["TCC TCC賞 2021: 日本動物愛護協会 親切な人に、見つけてもらってね。優しそうに聞こえても、これは犯罪者のセリフです"],landmark:false,deceased:false},
+  {id:"p_5f45b733",name:"畠山侑子",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC受賞 2021",note:"令和TCC受賞者。所属：電通。",works:["TCC TCC賞 2021: 企業広告 今日は、ノー残業デーです"],landmark:false,deceased:false},
+  {id:"p_d487ebd5",name:"坂本仁",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC受賞 2021",note:"令和TCC受賞者。所属：電通。",works:["TCC TCC賞 2021: ONWARD CROSSET 今、私たちは試着室の中にいる"],landmark:false,deceased:false},
+  {id:"p_1cad1df3",name:"谷村隆裕",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通西日本",role:"CMプランナー / CD",years:"TCC受賞 2020",note:"令和TCC受賞者。所属：電通西日本。",works:["TCC TCC賞 2020: 電報 文例番号P0085"],landmark:false,deceased:false},
+  {id:"p_ab96aa7b",name:"山根哲也",kana:"",era:"e3",cluster:"indie",affiliation:"ライトパブリシティ／TOKYO",role:"CMプランナー / CD",years:"TCC受賞 2019",note:"令和TCC受賞者。所属：ライトパブリシティ／TOKYO。",works:["TCC TCC賞 2019: ホットペッパービューティー キッカケなんか、春でいい。"],landmark:false,deceased:false},
+  {id:"p_02183e86",name:"上田浩和",kana:"",era:"e3",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"TCC受賞 2019",note:"令和TCC受賞者。所属：電通。",works:["TCC TCC賞 2019: 企業広告 嘘つきは、戦争の始まり。"],landmark:false,deceased:false},
+  {id:"p_2faed509",name:"小西慶",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通／TUGBOAT",role:"CMプランナー / CD",years:"ACC受賞 2025",note:"令和ACC受賞者。所属：電通／TUGBOAT。",works:["ACC グランプリ 2025: 三井住友銀行"],landmark:false,deceased:false},
+  {id:"p_907550f6",name:"荒木雅",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2025",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2025: 日本マクドナルド"],landmark:false,deceased:false},
+  {id:"p_c6aa5863",name:"金林真",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2025",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2025: 日本マクドナルド"],landmark:false,deceased:false},
+  {id:"p_d367e986",name:"相羽くるみ",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2025",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2025: 日本マクドナルド"],landmark:false,deceased:false},
+  {id:"p_2a24d56a",name:"廣瀬泰三",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通 関西支社",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：電通 関西支社。",works:["ACC ゴールド 2020: 大日本除虫菊"],landmark:false,deceased:false},
+  {id:"p_47a7584b",name:"佐野研二郎",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通／（つづく）／MR＿DESIGN",role:"CMプランナー / CD",years:"ACC受賞 2025",note:"令和ACC受賞者。所属：電通／（つづく）／MR＿DESIGN。",works:["ACC ゴールド 2025: サントリーホールディングス"],landmark:false,deceased:false},
+  {id:"p_30ac8b87",name:"小島翔太",kana:"",era:"e4",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー / CD",years:"ACC受賞 2023",note:"令和ACC受賞者。所属：博報堂。",works:["ACC ゴールド 2023: 大塚製薬"],landmark:false,deceased:false},
+  {id:"p_283f86bb",name:"塩崎秀彦",kana:"",era:"e4",cluster:"hakuhodo",affiliation:"博報堂／TOKI inc.",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：博報堂／TOKI inc.。",works:["ACC ゴールド 2020: 日清食品ホールディングス"],landmark:false,deceased:false},
+  {id:"p_8a98f4fa",name:"高木大輔",kana:"",era:"e3",cluster:"indie",affiliation:"ワトソン・クリック",role:"CMプランナー / CD",years:"ACC受賞 2019",note:"令和ACC受賞者。所属：ワトソン・クリック。",works:["ACC グランプリ 2019: アンファー"],landmark:false,deceased:false},
+  {id:"p_71719b97",name:"保持壮太郎",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通／なかよしデザイン",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：電通／なかよしデザイン。",works:["ACC ゴールド 2020: 大塚製薬"],landmark:false,deceased:false},
+  {id:"p_d9d74d6b",name:"伊藤大悟",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通／なかよしデザイン",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：電通／なかよしデザイン。",works:["ACC ゴールド 2020: 大塚製薬"],landmark:false,deceased:false},
+  {id:"p_368bb277",name:"宗像悠里",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2024",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2024: 朝日放送テレビ"],landmark:false,deceased:false},
+  {id:"p_7888d5b4",name:"藤原慶太",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2024",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2024: 朝日放送テレビ"],landmark:false,deceased:false},
+  {id:"p_d6852ca3",name:"加我俊介",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：電通。",works:["ACC グランプリ 2020: NETFLIX"],landmark:false,deceased:false},
+  {id:"p_6076961e",name:"川辺圭",kana:"",era:"e4",cluster:"hakuhodo",affiliation:"博報堂",role:"CMプランナー / CD",years:"ACC受賞 2022",note:"令和ACC受賞者。所属：博報堂。",works:["ACC ゴールド 2022: 日本民間放送連盟"],landmark:false,deceased:false},
+  {id:"p_09f2bcdc",name:"岡田浩二",kana:"",era:"e4",cluster:"indie",affiliation:"ビーコン　コミュニケーションズ",role:"CMプランナー / CD",years:"ACC受賞 2021",note:"令和ACC受賞者。所属：ビーコン　コミュニケーションズ。",works:["ACC ゴールド 2021: HARIBO"],landmark:false,deceased:false},
+  {id:"p_85748871",name:"四方祐吉",kana:"",era:"e4",cluster:"indie",affiliation:"ビーコン　コミュニケーションズ",role:"CMプランナー / CD",years:"ACC受賞 2021",note:"令和ACC受賞者。所属：ビーコン　コミュニケーションズ。",works:["ACC ゴールド 2021: HARIBO"],landmark:false,deceased:false},
+  {id:"p_9807be7d",name:"水野直子",kana:"",era:"e4",cluster:"indie",affiliation:"ビーコン　コミュニケーションズ",role:"CMプランナー / CD",years:"ACC受賞 2021",note:"令和ACC受賞者。所属：ビーコン　コミュニケーションズ。",works:["ACC ゴールド 2021: HARIBO"],landmark:false,deceased:false},
+  {id:"p_3c7a004b",name:"中島優子",kana:"",era:"e4",cluster:"indie",affiliation:"ビーコン　コミュニケーションズ",role:"CMプランナー / CD",years:"ACC受賞 2021",note:"令和ACC受賞者。所属：ビーコン　コミュニケーションズ。",works:["ACC ゴールド 2021: HARIBO"],landmark:false,deceased:false},
+  {id:"p_4c5c5069",name:"足立尚子",kana:"",era:"e4",cluster:"indie",affiliation:"ビーコン　コミュニケーションズ",role:"CMプランナー / CD",years:"ACC受賞 2021",note:"令和ACC受賞者。所属：ビーコン　コミュニケーションズ。",works:["ACC ゴールド 2021: HARIBO"],landmark:false,deceased:false},
+  {id:"p_fb0fa9ac",name:"大園康志",kana:"",era:"e4",cluster:"indie",affiliation:"",role:"CMプランナー / CD",years:"ACC受賞 2023",note:"令和ACC受賞者。所属：。",works:["ACC ゴールド 2023: CBCテレビ"],landmark:false,deceased:false},
+  {id:"p_5daebbd3",name:"嶋崎仁美",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2025",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2025: Bot Express"],landmark:false,deceased:false},
+  {id:"p_1716d480",name:"高橋鴻介",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2020: カネボウ化粧品"],landmark:false,deceased:false},
+  {id:"p_21dafe56",name:"齋藤和典",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2021",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2021: 日清食品"],landmark:false,deceased:false},
+  {id:"p_8a37e162",name:"小池茅",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2021",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2021: 日清食品"],landmark:false,deceased:false},
+  {id:"p_2bec0f24",name:"浜辺明弘",kana:"",era:"e4",cluster:"indie",affiliation:"連",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：連。",works:["ACC ゴールド 2020: サンリオエンターテイメント"],landmark:false,deceased:false},
+  {id:"p_2b68dfc9",name:"大石雄士",kana:"",era:"e4",cluster:"indie",affiliation:"連",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：連。",works:["ACC ゴールド 2020: サンリオエンターテイメント"],landmark:false,deceased:false},
+  {id:"p_46de3e14",name:"近山知史",kana:"",era:"e4",cluster:"foreign",affiliation:"TBWA＼HAKUHODO",role:"CMプランナー / CD",years:"ACC受賞 2022",note:"令和ACC受賞者。所属：TBWA＼HAKUHODO。",works:["ACC ゴールド 2022: 日本マクドナルド"],landmark:false,deceased:false},
+  {id:"p_0913be45",name:"岡咲匡彦",kana:"",era:"e4",cluster:"foreign",affiliation:"TBWA＼HAKUHODO",role:"CMプランナー / CD",years:"ACC受賞 2022",note:"令和ACC受賞者。所属：TBWA＼HAKUHODO。",works:["ACC ゴールド 2022: 日本マクドナルド"],landmark:false,deceased:false},
+  {id:"p_289b035e",name:"榎本憲嗣",kana:"",era:"e4",cluster:"foreign",affiliation:"TBWA＼HAKUHODO",role:"CMプランナー / CD",years:"ACC受賞 2022",note:"令和ACC受賞者。所属：TBWA＼HAKUHODO。",works:["ACC ゴールド 2022: 日本マクドナルド"],landmark:false,deceased:false},
+  {id:"p_f776ee1d",name:"佐々木伶",kana:"",era:"e4",cluster:"foreign",affiliation:"TBWA＼HAKUHODO",role:"CMプランナー / CD",years:"ACC受賞 2022",note:"令和ACC受賞者。所属：TBWA＼HAKUHODO。",works:["ACC ゴールド 2022: 日本マクドナルド"],landmark:false,deceased:false},
+  {id:"p_2485a8e6",name:"すぎもとようへい",kana:"",era:"e4",cluster:"foreign",affiliation:"TBWA＼HAKUHODO",role:"CMプランナー / CD",years:"ACC受賞 2022",note:"令和ACC受賞者。所属：TBWA＼HAKUHODO。",works:["ACC ゴールド 2022: 日本マクドナルド"],landmark:false,deceased:false},
+  {id:"p_238948ac",name:"古屋彰一",kana:"",era:"e4",cluster:"foreign",affiliation:"BBDO J WEST",role:"CMプランナー / CD",years:"ACC受賞 2025",note:"令和ACC受賞者。所属：BBDO J WEST。",works:["ACC ゴールド 2025: ACジャパン"],landmark:false,deceased:false},
+  {id:"p_7cb21c90",name:"平田純一",kana:"",era:"e4",cluster:"foreign",affiliation:"BBDO J WEST",role:"CMプランナー / CD",years:"ACC受賞 2025",note:"令和ACC受賞者。所属：BBDO J WEST。",works:["ACC ゴールド 2025: ACジャパン"],landmark:false,deceased:false},
+  {id:"p_c6305f5e",name:"佐藤渉",kana:"",era:"e3",cluster:"indie",affiliation:"ティー・ワイ・オー",role:"プロデューサー（制作会社）",years:"ACC受賞 2019",note:"令和ACC受賞者。所属：ティー・ワイ・オー。",works:["ACC グランプリ 2019: ブックオフコーポレーション"],landmark:false,deceased:false},
+  {id:"p_04134d6a",name:"樋口晃平",kana:"",era:"e3",cluster:"indie",affiliation:"ティー・ワイ・オー",role:"プロデューサー（制作会社）",years:"ACC受賞 2019",note:"令和ACC受賞者。所属：ティー・ワイ・オー。",works:["ACC グランプリ 2019: ブックオフコーポレーション"],landmark:false,deceased:false},
+  {id:"p_ccce70dd",name:"小林哲也",kana:"",era:"e3",cluster:"indie",affiliation:"ティー・ワイ・オー",role:"プロデューサー（制作会社）",years:"ACC受賞 2019",note:"令和ACC受賞者。所属：ティー・ワイ・オー。",works:["ACC グランプリ 2019: ブックオフコーポレーション"],landmark:false,deceased:false},
+  {id:"p_136d3441",name:"松井康祐",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"プロデューサー（制作会社）",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：電通。",works:["ACC グランプリ 2020: 日清食品"],landmark:false,deceased:false},
+  {id:"p_e2c0bda6",name:"田端都望",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2021",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2021: 日清食品ホールディングス"],landmark:false,deceased:false},
+  {id:"p_789123db",name:"森脇華",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2024",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2024: KDDI"],landmark:false,deceased:false},
+  {id:"p_a892a30b",name:"吉田翔彦",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2020: 加賀市"],landmark:false,deceased:false},
+  {id:"p_1a5d0641",name:"丹羽貴紫",kana:"",era:"e4",cluster:"indie",affiliation:"ジェイアール東日本企画",role:"CMプランナー / CD",years:"ACC受賞 2022",note:"令和ACC受賞者。所属：ジェイアール東日本企画。",works:["ACC ゴールド 2022: 眞露"],landmark:false,deceased:false},
+  {id:"p_4ff76ad5",name:"石野智也",kana:"",era:"e4",cluster:"indie",affiliation:"ジェイアール東日本企画",role:"CMプランナー / CD",years:"ACC受賞 2022",note:"令和ACC受賞者。所属：ジェイアール東日本企画。",works:["ACC ゴールド 2022: 眞露"],landmark:false,deceased:false},
+  {id:"p_6eb589bb",name:"尹慧温",kana:"",era:"e4",cluster:"indie",affiliation:"ジェイアール東日本企画",role:"CMプランナー / CD",years:"ACC受賞 2022",note:"令和ACC受賞者。所属：ジェイアール東日本企画。",works:["ACC ゴールド 2022: 眞露"],landmark:false,deceased:false},
+  {id:"p_e637fb06",name:"鈴木那津子",kana:"",era:"e4",cluster:"indie",affiliation:"ジェイアール東日本企画",role:"CMプランナー / CD",years:"ACC受賞 2022",note:"令和ACC受賞者。所属：ジェイアール東日本企画。",works:["ACC ゴールド 2022: 眞露"],landmark:false,deceased:false},
+  {id:"p_8f85930d",name:"高市知美",kana:"",era:"e4",cluster:"indie",affiliation:"ジェイアール東日本企画",role:"CMプランナー / CD",years:"ACC受賞 2022",note:"令和ACC受賞者。所属：ジェイアール東日本企画。",works:["ACC ゴールド 2022: 眞露"],landmark:false,deceased:false},
+  {id:"p_917b9951",name:"秋山貴都",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2021",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2021: ヤマトホールディングス"],landmark:false,deceased:false},
+  {id:"p_0f5ae6ea",name:"秋田勇人",kana:"",era:"e3",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2019",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2019: マンダム"],landmark:false,deceased:false},
+  {id:"p_867e77f2",name:"野添剛士",kana:"",era:"e4",cluster:"hakuhodo",affiliation:"SIX／博報堂",role:"CMプランナー / CD",years:"ACC受賞 2024",note:"令和ACC受賞者。所属：SIX／博報堂。",works:["ACC ゴールド 2024: TOYOTA自動車"],landmark:false,deceased:false},
+  {id:"p_00ba2d46",name:"稗田倫広",kana:"",era:"e4",cluster:"hakuhodo",affiliation:"SIX／博報堂",role:"CMプランナー / CD",years:"ACC受賞 2024",note:"令和ACC受賞者。所属：SIX／博報堂。",works:["ACC ゴールド 2024: TOYOTA自動車"],landmark:false,deceased:false},
+  {id:"p_7965a716",name:"小野田慶祐",kana:"",era:"e4",cluster:"hakuhodo",affiliation:"SIX／博報堂",role:"CMプランナー / CD",years:"ACC受賞 2024",note:"令和ACC受賞者。所属：SIX／博報堂。",works:["ACC ゴールド 2024: TOYOTA自動車"],landmark:false,deceased:false},
+  {id:"p_28ed43b3",name:"菅野光輝",kana:"",era:"e4",cluster:"hakuhodo",affiliation:"SIX／博報堂",role:"CMプランナー / CD",years:"ACC受賞 2024",note:"令和ACC受賞者。所属：SIX／博報堂。",works:["ACC ゴールド 2024: TOYOTA自動車"],landmark:false,deceased:false},
+  {id:"p_b8a968cc",name:"取越和貫",kana:"",era:"e4",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2024",note:"令和ACC受賞者。所属：電通。",works:["ACC グランプリ 2024: 日本マクドナルド"],landmark:false,deceased:false},
+  {id:"p_16930725",name:"辻菜穂子",kana:"",era:"e4",cluster:"indie",affiliation:"東急エージェンシー",role:"CMプランナー / CD",years:"ACC受賞 2023",note:"令和ACC受賞者。所属：東急エージェンシー。",works:["ACC ゴールド 2023: ＡCジャパン"],landmark:false,deceased:false},
+  {id:"p_f6a25f03",name:"泉谷智規",kana:"",era:"e4",cluster:"indie",affiliation:"東急エージェンシー",role:"CMプランナー / CD",years:"ACC受賞 2023",note:"令和ACC受賞者。所属：東急エージェンシー。",works:["ACC ゴールド 2023: ＡCジャパン"],landmark:false,deceased:false},
+  {id:"p_96b619f6",name:"植木沙織",kana:"",era:"e4",cluster:"indie",affiliation:"東急エージェンシー",role:"CMプランナー / CD",years:"ACC受賞 2023",note:"令和ACC受賞者。所属：東急エージェンシー。",works:["ACC ゴールド 2023: ＡCジャパン"],landmark:false,deceased:false},
+  {id:"p_b64a3a50",name:"川上毅",kana:"",era:"e4",cluster:"indie",affiliation:"東急エージェンシー",role:"CMプランナー / CD",years:"ACC受賞 2023",note:"令和ACC受賞者。所属：東急エージェンシー。",works:["ACC ゴールド 2023: ＡCジャパン"],landmark:false,deceased:false},
+  {id:"p_985c93dc",name:"湊佑樹",kana:"",era:"e4",cluster:"indie",affiliation:"東急エージェンシー",role:"CMプランナー / CD",years:"ACC受賞 2023",note:"令和ACC受賞者。所属：東急エージェンシー。",works:["ACC ゴールド 2023: ＡCジャパン"],landmark:false,deceased:false},
+  {id:"p_d8e843aa",name:"長島龍大",kana:"",era:"e3",cluster:"dentsu",affiliation:"電通／電通東日本",role:"CMプランナー / CD",years:"ACC受賞 2019",note:"令和ACC受賞者。所属：電通／電通東日本。",works:["ACC ゴールド 2019: 福島民報社"],landmark:false,deceased:false},
+  {id:"p_127fa9b1",name:"都築徹",kana:"",era:"e3",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2019",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2019: 東海テレビ放送"],landmark:false,deceased:false},
+  {id:"p_c9c1f548",name:"高阪まどか",kana:"",era:"e3",cluster:"dentsu",affiliation:"電通",role:"CMプランナー / CD",years:"ACC受賞 2019",note:"令和ACC受賞者。所属：電通。",works:["ACC ゴールド 2019: 東海テレビ放送"],landmark:false,deceased:false},
+  {id:"p_c67da03f",name:"戸田宏一郎",kana:"",era:"e4",cluster:"indie",affiliation:"CAJ／CC INC.／オカキン／はたま",role:"CMプランナー / CD",years:"ACC受賞 2024",note:"令和ACC受賞者。所属：CAJ／CC INC.／オカキン／はたま。",works:["ACC ゴールド 2024: ウエルシアホールディングス"],landmark:false,deceased:false},
+  {id:"p_27a6d11e",name:"市川直人",kana:"",era:"e4",cluster:"foreign",affiliation:"TBWA HAKUHODO",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：TBWA HAKUHODO。",works:["ACC ゴールド 2020: Apple"],landmark:false,deceased:false},
+  {id:"p_95fe9f24",name:"木村洋",kana:"",era:"e4",cluster:"foreign",affiliation:"TBWA HAKUHODO",role:"CMプランナー / CD",years:"ACC受賞 2020",note:"令和ACC受賞者。所属：TBWA HAKUHODO。",works:["ACC ゴールド 2020: Apple"],landmark:false,deceased:false}
+];
+
+const RELATIONS = [
+  {from:"tsuchiya",to:"odagiri",type:"lineage",label:"電通草創期"},
+  {from:"tsuchiya",to:"nishio",type:"lineage",label:"電通草創期"},
+  {from:"odagiri",to:"sugiyama",type:"mentor",label:"師弟"},
+  {from:"odagiri",to:"kawasaki_toru",type:"lineage",label:"電通先輩"},
+  {from:"nishio",to:"higashihata",type:"mentor",label:"師弟"},
+  {from:"higashihata",to:"oka",type:"mentor",label:"師弟"},
+  {from:"higashihata",to:"maeda_tomomi",type:"mentor",label:"師弟"},
+  {from:"kawasaki_toru",to:"sugiyama",type:"lineage",label:"電通先輩後輩"},
+  {from:"maki_jun",to:"miyazaki_shin",type:"lineage",label:"博報堂先輩"},
+  {from:"miyazaki_shin",to:"onuki",type:"mentor",label:"宮崎グループ師弟"},
+  {from:"miyazaki_shin",to:"toda",type:"mentor",label:"博報堂師弟"},
+  {from:"itoi",to:"nakahata",type:"influence",label:"独立系交流"},
+  {from:"nakahata",to:"ichikura",type:"lineage",label:"コピーライター交流"},
+  {from:"akiyama",to:"iwasaki",type:"influence",label:"独立先輩"},
+  {from:"sugiyama",to:"oka",type:"mentor",label:"師弟"},
+  {from:"sugiyama",to:"sawamoto",type:"mentor",label:"師弟"},
+  {from:"sugiyama",to:"fukusato",type:"mentor",label:"師弟"},
+  {from:"sugiyama",to:"tanaka_toru",type:"mentor",label:"師弟"},
+  {from:"sugiyama",to:"sasaki_hiroshi",type:"lineage",label:"電通同世代"},
+  {from:"sugiyama",to:"furukawa",type:"mentor",label:"電通先輩後輩"},
+  {from:"oka",to:"kawaguchi",type:"collab",label:"TUGBOAT共同設立"},
+  {from:"oka",to:"nakaji_nobuhiro",type:"collab",label:"TUGBOAT"},
+  {from:"oka",to:"tada",type:"collab",label:"TUGBOAT関連"},
+  {from:"sawamoto",to:"takasaki",type:"lineage",label:"電通先輩後輩"},
+  {from:"sawamoto",to:"gonpa",type:"mentor",label:"シンガタ師弟"},
+  {from:"sawamoto",to:"isojima",type:"lineage",label:"電通系譜"},
+  {from:"sawamoto",to:"kosho",type:"lineage",label:"電通系譜"},
+  {from:"sawamoto",to:"okamoto",type:"lineage",label:"電通系譜"},
+  {from:"oka",to:"takasaki",type:"lineage",label:"電通系譜"},
+  {from:"fukusato",to:"tanaka_toru",type:"collab",label:"ワンスカイ同僚"},
+  {from:"fukusato",to:"shinohara_makoto",type:"lineage",label:"電通同世代"},
+  {from:"fukusato",to:"saito_taro",type:"lineage",label:"電通同世代"},
+  {from:"sasaki_hiroshi",to:"furukawa",type:"lineage",label:"電通系譜"},
+  {from:"yamazaki_takaaki",to:"kasai",type:"mentor",label:"電通系譜"},
+  {from:"maeda_tomomi",to:"kasai",type:"lineage",label:"電通系譜"},
+  {from:"takasaki",to:"onoe",type:"mentor",label:"電通先輩後輩"},
+  {from:"takasaki",to:"gonpa",type:"lineage",label:"電通系譜"},
+  {from:"gonpa",to:"nagahisa",type:"lineage",label:"電通系譜"},
+  {from:"gonpa",to:"oishi",type:"lineage",label:"電通系譜"},
+  {from:"kasai",to:"murata",type:"mentor",label:"電通系譜"},
+  {from:"kasai",to:"manabe",type:"mentor",label:"電通系譜"},
+  {from:"onoe",to:"yoshikawa",type:"lineage",label:"電通若手"},
+  {from:"onoe",to:"ishizuka",type:"lineage",label:"電通若手"},
+  {from:"furukawa",to:"yamanashi",type:"lineage",label:"電通系譜"},
+  {from:"fukusato",to:"kitao",type:"lineage",label:"電通→独立"},
+  {from:"shinohara_makoto",to:"kitao",type:"influence",label:"独立系交流"},
+  {from:"shinohara_makoto",to:"myoen_taku",type:"mentor",label:"師弟/共作"},
+  {from:"shinohara_makoto",to:"saito_taro",type:"collab",label:"電通同期"},
+  {from:"kosho",to:"harada_kensuke",type:"lineage",label:"電通→独立"},
+  {from:"nakamura_hiroki",to:"ito_naoki",type:"collab",label:"PARTY/独立系仲間"},
+  {from:"nakamura_hiroki_p",to:"ito_naoki",type:"collab",label:"PARTY共同設立"},
+  {from:"kawaguchi",to:"yamanashi",type:"collab",label:"New広告Journal"},
+  {from:"onuki",to:"nagai",type:"lineage",label:"博報堂系譜"},
+  {from:"onuki",to:"taniyama",type:"mentor",label:"博報堂師弟"},
+  {from:"onuki",to:"konishi",type:"mentor",label:"博報堂師弟"},
+  {from:"onuki",to:"yanai",type:"lineage",label:"博報堂同世代"},
+  {from:"miyazaki_shin",to:"kurosu",type:"mentor",label:"博報堂師弟"},
+  {from:"taniyama",to:"kanda",type:"lineage",label:"博報堂系譜"},
+  {from:"taniyama",to:"yamazaki_hiroshi",type:"lineage",label:"博報堂系譜"},
+  {from:"konishi",to:"wada_ryoichi",type:"lineage",label:"博報堂系譜"},
+  {from:"konishi",to:"sugiyama_mei",type:"lineage",label:"博報堂系譜"},
+  {from:"kasamatsu",to:"shinohara",type:"lineage",label:"博報堂系譜"},
+  {from:"yokozawa",to:"suzuki",type:"lineage",label:"博報堂系譜"},
+  {from:"yokozawa",to:"yoshikane",type:"lineage",label:"博報堂系譜"},
+  {from:"nakahata",to:"tanaka_toru",type:"influence",label:"CA顧問連携"},
+  {from:"odagiri",to:"ito_naoki",type:"lineage",label:"ADK先輩"},
+  {from:"ito_naoki",to:"nakajima_kaz",type:"lineage",label:"ADK系譜"},
+  {from:"ito_naoki",to:"kaneda_yasushi",type:"lineage",label:"ADK→navy"},
+  {from:"ito_naoki",to:"yonezawa_katsuo",type:"lineage",label:"ADK→navy"},
+  {from:"kaneda_yasushi",to:"yonezawa_katsuo",type:"collab",label:"navy共同設立"},
+  {from:"tanaka_toru",to:"ito_naoki",type:"collab",label:"GT同僚"},
+  {from:"nakamura_hiroki_p",to:"ito_naoki",type:"collab",label:"PARTY設立"},
+  {from:"asai_masaya",to:"sugiyama_motonori",type:"collab",label:"Droga5 Tokyo"},
+  {from:"asai_masaya",to:"ishikura_issei",type:"collab",label:"Droga5 Tokyo"},
+  {from:"sugiyama_motonori",to:"ishikura_issei",type:"collab",label:"Droga5 Tokyo"},
+  {from:"doi_ken",to:"kishi_kazuya",type:"collab",label:"テレシー"},
+  {from:"doi_ken",to:"tanabe",type:"collab",label:"運用型TVCM連携"},
+  {from:"kitao",to:"tanabe",type:"collab",label:"Novasel共著"},
+  {from:"akiyama",to:"nakahata",type:"influence",label:"コピーライター系譜"},
+  {from:"iwasaki",to:"ichikura",type:"influence",label:"独立コピーライター"},
+  {from:"itoi",to:"ichikura",type:"influence",label:"独立先輩"},
+  {from:"nakahata",to:"fukube",type:"influence",label:"独立系先輩"},
+  {from:"kawaguchi",to:"fukube",type:"collab",label:"独立系仲間"},
+  {from:"saito_taro",to:"kitao",type:"influence",label:"独立系仲間"},
+  {from:"gonpa",to:"myoen_taku",type:"influence",label:"独立系同世代"},
+  {from:"ito_naoki",to:"nakamura_hiroki",type:"collab",label:"独立系仲間"},
+  {from:"hattori_chieko",to:"nifuji",type:"lineage",label:"独立コピーライター"},
+  {from:"asao",to:"onodera",type:"lineage",label:"独立系"},
+  {from:"kawaguchi",to:"shima",type:"collab",label:"New広告Journal発起人"},
+  {from:"kawaguchi",to:"sasaki_yasuharu",type:"collab",label:"New広告Journal発起人"},
+  {from:"shima",to:"sasaki_yasuharu",type:"collab",label:"New広告Journal発起人"},
+  {from:"nakahata",to:"shima",type:"mentor",label:"博報堂先輩→嶋"},
+  {from:"shima",to:"kanda",type:"lineage",label:"博報堂系譜"},
+  {from:"onuki",to:"shima",type:"influence",label:"博報堂先輩"},
+  {from:"sawamoto",to:"sasaki_yasuharu",type:"lineage",label:"電通系譜"},
+  {from:"takasaki",to:"sasaki_yasuharu",type:"lineage",label:"電通系譜"},
+  {from:"furukawa",to:"sasaki_yasuharu",type:"lineage",label:"電通系譜"},
+  {from:"oka",to:"aso_tetsuro",type:"mentor",label:"TUGBOAT師弟"},
+  {from:"aso_tetsuro",to:"tsuji_kentaro",type:"collab",label:"TUGBOAT通帳の人共作"},
+  {from:"furukawa",to:"furukawa_masayuki",type:"lineage",label:"古川裕也→古川雅之（名前似・系譜）"},
+  {from:"furukawa_masayuki",to:"kobori_yuki",type:"collab",label:"電通関西ユニット"},
+  {from:"furukawa_masayuki",to:"myoga_kyohei",type:"collab",label:"電通関西ユニット"},
+  {from:"kobori_yuki",to:"myoga_kyohei",type:"collab",label:"電通関西ユニット"},
+  {from:"furukawa_masayuki",to:"naokawa_takahisa",type:"collab",label:"電通関西共作"},
+  {from:"sawamoto",to:"okano_sohei",type:"mentor",label:"シンガタ師弟"},
+  {from:"mishima_kunihiko",to:"aneha_iori",type:"lineage",label:"電通若手系譜"},
+  {from:"kasai",to:"hayasaka_naoki",type:"lineage",label:"電通系譜"},
+  {from:"kurita",to:"hayasaka_naoki",type:"collab",label:"花王メリット共作"},
+  {from:"shinohara_makoto",to:"suzuki_shintaro",type:"collab",label:"花王アタックZERO共作"},
+  {from:"onoe",to:"tatsuno_anna",type:"lineage",label:"電通若手"},
+  {from:"tada",to:"aso_tetsuro",type:"collab",label:"TUGBOAT"},
+  {from:"aso_tetsuro",to:"kojima_reiko",type:"collab",label:"独立系同世代"},
+  {from:"fukube",to:"enomoto_takuro",type:"mentor",label:"catch師弟"},
+  {from:"enomoto_takuro",to:"nakata_minori",type:"collab",label:"カロリーメイト共作"},
+  {from:"enomoto_takuro",to:"ogihara_kairi",type:"collab",label:"カロリーメイト共作"},
+  {from:"fukube",to:"ogihara_kairi",type:"mentor",label:"博報堂師弟"},
+  {from:"fukube",to:"nakata_minori",type:"collab",label:"博報堂mentor"},
+  {from:"kanda",to:"ito_genta",type:"collab",label:"博報堂ケトル同僚"},
+  {from:"kimura_kentaro",to:"ito_genta",type:"collab",label:"jms共作"},
+  {from:"shima",to:"kimura_kentaro",type:"collab",label:"博報堂ケトル"},
+  {from:"fujii_ryo",to:"kobori_yuki",type:"collab",label:"電通関西出身"},
+  {from:"itoi",to:"kojima_reiko",type:"influence",label:"独立コピーライター系譜"},
+  {from:"sawamoto",to:"hosokawa_miwako",type:"collab",label:"東京ガス共作"},
+  {from:"higashihata",to:"hosokawa_miwako",type:"influence",label:"ADK→電通系譜"}
+];
+
+
+const COLORS = {
+  dentsu:'#e63946', hakuhodo:'#2196f3', adk:'#4caf50',
+  foreign:'#ff9800', indie:'#9c27b0', digital:'#00bcd4', cyber:'#8bc34a'
+};
+const CL_LABEL = {
+  dentsu:'電通系', hakuhodo:'博報堂系', adk:'ADK系',
+  foreign:'外資系', indie:'独立系', digital:'デジタル/テレシー', cyber:'CyberAgent'
+};
+const REL_COLORS = {
+  mentor:'#e63946', collab:'#2196f3', lineage:'#9c27b0', influence:'#ff9800'
+};
+
+const canvas = document.getElementById('cv');
+const ctx = canvas.getContext('2d');
+
+let visCluster = new Set(Object.keys(COLORS));
+let visEra = 'all';
+let visRel = 'all';
+let nodes = [], edges = [];
+let selNode = null, hovNode = null;
+let tf = {x:0, y:0, s:1};
+let drag = false, lastM = {x:0,y:0};
+let simRunning = true;
+let frame = 0;
+
+// クラスター中心
+function clCenter(cl, W, H) {
+  const cx = W/2, cy = H/2;
+  const map = {
+    dentsu:   {x:cx-220, y:cy-80},
+    hakuhodo: {x:cx-60,  y:cy-220},
+    adk:      {x:cx+200, y:cy-160},
+    foreign:  {x:cx+290, y:cy+60},
+    indie:    {x:cx+40,  y:cy+210},
+    digital:  {x:cx+80,  y:cy+360},
+    cyber:    {x:cx-220, y:cy+280},
+  };
+  return map[cl] || {x:cx, y:cy};
+}
+
+function initGraph() {
+  const W = canvas.width, H = canvas.height;
+  nodes = PEOPLE
+    .filter(p => visCluster.has(p.cluster) && (visEra==='all'||p.era===visEra))
+    .map(p => {
+      const c = clCenter(p.cluster, W, H);
+      const a = Math.random()*Math.PI*2;
+      const r = 40 + Math.random()*120;
+      return {...p, x:c.x+Math.cos(a)*r, y:c.y+Math.sin(a)*r, vx:0, vy:0,
+        rad: p.landmark ? 13 : 8};
+    });
+
+  const nids = new Set(nodes.map(n=>n.id));
+  edges = RELATIONS.filter(r =>
+    nids.has(r.from) && nids.has(r.to) &&
+    (visRel==='all' || r.type===visRel)
+  );
+
+  frame = 0;
+  simRunning = true;
+  updateStats();
+}
+
+function updateStats() {
+  document.getElementById('stats').innerHTML =
+    `表示中: ${nodes.length}名 / 関係線: ${edges.length}本`;
+}
+
+// Force simulation (Barnes-Hut lite)
+function simulate() {
+  if (frame > 300) { simRunning = false; return; }
+  frame++;
+
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2;
+  const K = 90, REPUL = 6000, DAMP = 0.82;
+
+  // gravity
+  nodes.forEach(n => {
+    n.vx += (cx - n.x) * 0.008;
+    n.vy += (cy - n.y) * 0.008;
+  });
+
+  // cluster gravity
+  nodes.forEach(n => {
+    const c = clCenter(n.cluster, W, H);
+    n.vx += (c.x - n.x) * 0.012;
+    n.vy += (c.y - n.y) * 0.012;
+  });
+
+  // repulsion
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i+1; j < nodes.length; j++) {
+      const dx = nodes[j].x - nodes[i].x;
+      const dy = nodes[j].y - nodes[i].y;
+      const d2 = dx*dx + dy*dy + 1;
+      const f = REPUL / d2;
+      const nd = Math.sqrt(d2);
+      nodes[i].vx -= (dx/nd)*f;
+      nodes[i].vy -= (dy/nd)*f;
+      nodes[j].vx += (dx/nd)*f;
+      nodes[j].vy += (dy/nd)*f;
+    }
+  }
+
+  // attraction (edges)
+  const nodeMap = {};
+  nodes.forEach(n => nodeMap[n.id] = n);
+  edges.forEach(e => {
+    const a = nodeMap[e.from], b = nodeMap[e.to];
+    if (!a||!b) return;
+    const dx = b.x-a.x, dy = b.y-a.y;
+    const d = Math.sqrt(dx*dx+dy*dy)+0.01;
+    const f = (d - K) * 0.04;
+    const fx = (dx/d)*f, fy = (dy/d)*f;
+    a.vx += fx; a.vy += fy;
+    b.vx -= fx; b.vy -= fy;
+  });
+
+  nodes.forEach(n => {
+    n.vx *= DAMP; n.vy *= DAMP;
+    n.x += n.vx; n.y += n.vy;
+    n.x = Math.max(30, Math.min(W-30, n.x));
+    n.y = Math.max(30, Math.min(H-30, n.y));
+  });
+}
+
+function draw() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(tf.x, tf.y);
+  ctx.scale(tf.s, tf.s);
+
+  const nodeMap = {};
+  nodes.forEach(n => nodeMap[n.id] = n);
+
+  // エッジ
+  edges.forEach(e => {
+    const a = nodeMap[e.from], b = nodeMap[e.to];
+    if (!a||!b) return;
+    const hi = selNode && (selNode.id===e.from||selNode.id===e.to);
+    const c = REL_COLORS[e.type]||'#444';
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    const mx=(a.x+b.x)/2+(b.y-a.y)*0.12, my=(a.y+b.y)/2-(b.x-a.x)*0.12;
+    ctx.quadraticCurveTo(mx, my, b.x, b.y);
+    ctx.strokeStyle = hi ? c : c+'33';
+    ctx.lineWidth = hi ? 2 : 0.8;
+    ctx.stroke();
+    if (hi && e.label) {
+      ctx.fillStyle = c;
+      ctx.font = '9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(e.label, mx, my-5);
+    }
+  });
+
+  // ノード
+  nodes.forEach(n => {
+    const isSel = selNode && selNode.id===n.id;
+    const isHov = hovNode && hovNode.id===n.id;
+    const isRel = selNode && edges.some(e =>
+      (e.from===selNode.id&&e.to===n.id)||(e.to===selNode.id&&e.from===n.id));
+    const dim = selNode && !isSel && !isRel;
+    const r = n.rad + (isSel?3:0);
+    const col = COLORS[n.cluster]||'#888';
+
+    // glow
+    if (isSel||isHov) {
+      const g = ctx.createRadialGradient(n.x,n.y,r,n.x,n.y,r*3);
+      g.addColorStop(0, col+'66');
+      g.addColorStop(1, col+'00');
+      ctx.beginPath(); ctx.arc(n.x,n.y,r*3,0,Math.PI*2);
+      ctx.fillStyle=g; ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, r, 0, Math.PI*2);
+    ctx.fillStyle = dim ? col+'22' : col;
+    ctx.fill();
+
+    if (isSel) {
+      ctx.strokeStyle='#fff'; ctx.lineWidth=2.5; ctx.stroke();
+    }
+
+    // landmark star
+    if (n.landmark && !dim) {
+      ctx.fillStyle='rgba(255,255,255,0.9)';
+      ctx.font=`bold ${Math.floor(r*0.85)}px Arial`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('★',n.x,n.y);
+    }
+
+    // 名前ラベル
+    if (tf.s > 0.55 || isSel || isHov) {
+      ctx.globalAlpha = dim ? 0.2 : 1;
+      ctx.fillStyle = isSel ? '#fff' : (dim ? '#555':'#cbd5e1');
+      ctx.font = `${isSel?'bold ':''}${isSel?11:9}px "Noto Sans JP",sans-serif`;
+      ctx.textAlign='center'; ctx.textBaseline='top';
+      ctx.fillText(n.name.replace(' ',''), n.x, n.y+r+3);
+      ctx.globalAlpha=1;
+    }
+  });
+
+  ctx.restore();
+}
+
+function loop() {
+  if (simRunning) simulate();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// Interaction
+function mp(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX-rect.left-tf.x)/tf.s,
+    y: (e.clientY-rect.top-tf.y)/tf.s
+  };
+}
+function nodeAt(pos) {
+  return nodes.find(n=>{
+    const dx=n.x-pos.x, dy=n.y-pos.y;
+    return dx*dx+dy*dy<=(n.rad+6)*(n.rad+6);
+  });
+}
+
+canvas.addEventListener('click', e=>{
+  const n = nodeAt(mp(e));
+  if (n) { selNode=n; showCard(n); }
+  else { selNode=null; hideCard(); }
+});
+canvas.addEventListener('mousemove', e=>{
+  const pos=mp(e);
+  hovNode=nodeAt(pos);
+  canvas.style.cursor=hovNode?'pointer':drag?'grabbing':'grab';
+  document.getElementById('info').textContent =
+    hovNode ? `${hovNode.name}　${hovNode.role||''}` : 'ノードをクリックして詳細を表示';
+  if(drag){tf.x+=e.clientX-lastM.x;tf.y+=e.clientY-lastM.y;lastM={x:e.clientX,y:e.clientY};}
+});
+canvas.addEventListener('mousedown', e=>{drag=true;lastM={x:e.clientX,y:e.clientY};});
+window.addEventListener('mouseup',()=>drag=false);
+canvas.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const f=e.deltaY<0?1.12:0.88;
+  const rect=canvas.getBoundingClientRect();
+  const mx=e.clientX-rect.left, my=e.clientY-rect.top;
+  tf.x=mx-(mx-tf.x)*f; tf.y=my-(my-tf.y)*f; tf.s*=f;
+},{passive:false});
+
+document.getElementById('zi').onclick=()=>tf.s*=1.2;
+document.getElementById('zo').onclick=()=>tf.s/=1.2;
+document.getElementById('zr').onclick=()=>{tf={x:0,y:0,s:1};initGraph();};
+
+// Legend
+document.querySelectorAll('.leg').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const cl=el.dataset.cl;
+    if(visCluster.has(cl)){if(visCluster.size>1)visCluster.delete(cl);}
+    else visCluster.add(cl);
+    el.classList.toggle('on',visCluster.has(cl));
+    el.classList.toggle('off',!visCluster.has(cl));
+    selNode=null; hideCard(); initGraph();
+  });
+});
+
+// Era filter
+document.querySelectorAll('#eraf .fb').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    visEra=btn.dataset.era;
+    document.querySelectorAll('#eraf .fb').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    selNode=null; hideCard(); initGraph();
+  });
+});
+
+// Rel filter
+document.querySelectorAll('#relf .fb').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    visRel=btn.dataset.rel;
+    document.querySelectorAll('#relf .fb').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    initGraph();
+  });
+});
+
+function hideCard() {
+  document.getElementById('hint').style.display='block';
+  document.getElementById('card').classList.remove('vis');
+}
+function showCard(n) {
+  document.getElementById('hint').style.display='none';
+  const col=COLORS[n.cluster]||'#888';
+  const rels=edges.filter(e=>e.from===n.id||e.to===n.id);
+  const nodeMap={};nodes.forEach(nd=>nodeMap[nd.id]=nd);
+  const related=rels.map(e=>{
+    const oid=e.from===n.id?e.to:e.from;
+    const on=nodeMap[oid];
+    return on?{node:on,label:e.label,type:e.type}:null;
+  }).filter(Boolean);
+
+  const card=document.getElementById('card');
+  card.innerHTML=`
+    <div class="cn">${n.name}${n.deceased?' †':''}</div>
+    <div class="ck">${n.kana||''}</div>
+    <div class="cc" style="background:${col}1a;color:${col};border:1px solid ${col}44">${CL_LABEL[n.cluster]||''}</div>
+    <div class="cr">${n.role||''}</div>
+    <div class="ca">${n.affiliation||''}</div>
+    ${n.years?`<div style="font-size:.68rem;color:#475569;margin-bottom:8px">${n.years}</div>`:''}
+    <div class="cnote">${n.note||''}</div>
+    ${n.works&&n.works.length?`<div class="cw"><strong>代表作・担当案件</strong><ul>${n.works.map(w=>`<li>${w}</li>`).join('')}</ul></div>`:''}
+    ${related.length?`
+    <div class="crels">
+      <h3>関連人物 (${related.length})</h3>
+      ${related.map(r=>`
+        <span class="rchip" onclick="selById('${r.node.id}')"
+          style="border-color:${REL_COLORS[r.type]||'#444'}44">
+          ${r.node.name} <small style="opacity:.5">${r.label}</small>
+        </span>`).join('')}
+    </div>`:''}
+  `;
+  card.classList.add('vis');
+}
+
+window.selById=function(id){
+  const n=nodes.find(n=>n.id===id);
+  if(n){selNode=n;showCard(n);}
+};
+
+function resize() {
+  const c=canvas.parentElement;
+  canvas.width=c.clientWidth;
+  canvas.height=c.clientHeight;
+  initGraph();
+}
+window.addEventListener('resize',resize);
+resize();
+loop();
+</script>
+</body>
+</html>
